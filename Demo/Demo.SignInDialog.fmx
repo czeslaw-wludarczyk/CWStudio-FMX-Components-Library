@@ -1,0 +1,40 @@
+object SignInDialog: TSignInDialog
+  Left = 0
+  Top = 0
+  Caption = 'SignInDialog'
+  ClientHeight = 374
+  ClientWidth = 410
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  Title = 'Sign in'
+  Content = 'Use your CWStudio account.'
+  PrimaryButtonText = 'Sign in'
+  CloseButtonText = 'Cancel'
+  DefaultButton = cdbPrimary
+  OnPrimaryButtonClick = SignInClick
+  DesignerMasterStyle = 0
+  object UserBox: TCWSFMXTextBox
+    Align = Top
+    Margins.Top = 12.000000000000000000
+    Size.Height = 60.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    Header = 'User name'
+    PlaceholderText = 'name@example.com'
+  end
+  object PassBox: TCWSFMXPasswordBox
+    Align = Top
+    Margins.Top = 12.000000000000000000
+    Size.Height = 60.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    Header = 'Password'
+  end
+  object RememberCheck: TCWSFMXCheckBox
+    Align = Top
+    Margins.Top = 8.000000000000000000
+    TabOrder = 2
+    Text = 'Remember me'
+  end
+end

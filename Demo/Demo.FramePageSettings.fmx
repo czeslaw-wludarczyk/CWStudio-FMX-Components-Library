@@ -1,0 +1,39 @@
+object FramePageSettings: TFramePageSettings
+  Left = 0
+  Top = 0
+  Caption = 'Settings'
+  ClientHeight = 480
+  ClientWidth = 640
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  NavigationCacheMode = ncmRequired
+  DesignerMasterStyle = 0
+  object TitleBlock: TCWSFMXTextBlock
+    Text = 'Settings'
+    Style = tbsTitle
+    TextWrapping = twNoWrap
+    Position.X = 36.000000000000000000
+    Position.Y = 32.000000000000000000
+  end
+  object SoundSwitch: TCWSFMXToggleSwitch
+    Text = 'Sound'
+    OnText = 'On'
+    OffText = 'Off'
+    Position.X = 36.000000000000000000
+    Position.Y = 88.000000000000000000
+    Size.Width = 154.000000000000000000
+    Size.Height = 64.000000000000000000
+    Size.PlatformDefault = False
+  end
+  object UpdatesSwitch: TCWSFMXToggleSwitch
+    Text = 'Automatic updates'
+    OnText = 'On'
+    OffText = 'Off'
+    Position.X = 36.000000000000000000
+    Position.Y = 160.000000000000000000
+    Size.Width = 200.000000000000000000
+    Size.Height = 64.000000000000000000
+    Size.PlatformDefault = False
+  end
+end

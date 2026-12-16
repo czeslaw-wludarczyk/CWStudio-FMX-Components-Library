@@ -1,0 +1,38 @@
+object FramePageDetails: TFramePageDetails
+  Left = 0
+  Top = 0
+  Caption = 'Details'
+  ClientHeight = 480
+  ClientWidth = 640
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  NavigationCacheMode = ncmDisabled
+  OnNavigatedTo = CWSFMXPageNavigatedTo
+  DesignerMasterStyle = 0
+  object TitleBlock: TCWSFMXTextBlock
+    Text = 'Details'
+    Style = tbsTitle
+    TextWrapping = twNoWrap
+    Position.X = 36.000000000000000000
+    Position.Y = 32.000000000000000000
+  end
+  object ParameterBlock: TCWSFMXTextBlock
+    Text = '-'
+    Position.X = 36.000000000000000000
+    Position.Y = 88.000000000000000000
+    Size.Width = 560.000000000000000000
+  end
+  object BackButton: TCWSFMXButton
+    Text = 'Go back'
+    IconSize = 20.000000000000000000
+    IconSpacing = 8.000000000000000000
+    Position.X = 36.000000000000000000
+    Position.Y = 136.000000000000000000
+    Size.Width = 100.000000000000000000
+    Size.Height = 33.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    OnClick = BackButtonClick
+  end
+end

@@ -1,0 +1,4 @@
+/* Gallery icons of the CWStudio FMX wizards (File > New > Other > CWStudio).
+   Compile: brcc32 CWSFMX.WinUI.Wizards.rc  ->  CWSFMX.WinUI.Wizards.res */
+CWSFMX_PROJECT_WIZARD ICON "CWSFMXProjectWizard.ico"
+CWSFMX_FORM_WIZARD    ICON "CWSFMXFormWizard.ico"

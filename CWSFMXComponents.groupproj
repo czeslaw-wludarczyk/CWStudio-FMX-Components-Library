@@ -1,0 +1,48 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{3C8E5A71-6B2F-4D19-A0E4-7F1B2C3D4E63}</ProjectGuid>
+    </PropertyGroup>
+    <ItemGroup>
+        <Projects Include="Packages\CWSFMXComponents.dproj">
+            <Dependencies/>
+        </Projects>
+        <Projects Include="Packages\dclCWSFMXComponents.dproj">
+            <Dependencies>Packages\CWSFMXComponents.dproj</Dependencies>
+        </Projects>
+    </ItemGroup>
+    <ProjectExtensions>
+        <Borland.Personality>Default.Personality.12</Borland.Personality>
+        <Borland.ProjectType/>
+        <BorlandProject>
+            <Default.Personality/>
+        </BorlandProject>
+    </ProjectExtensions>
+    <Target Name="CWSFMXComponents">
+        <MSBuild Projects="Packages\CWSFMXComponents.dproj"/>
+    </Target>
+    <Target Name="CWSFMXComponents:Clean">
+        <MSBuild Projects="Packages\CWSFMXComponents.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="CWSFMXComponents:Make">
+        <MSBuild Projects="Packages\CWSFMXComponents.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="dclCWSFMXComponents" DependsOnTargets="CWSFMXComponents">
+        <MSBuild Projects="Packages\dclCWSFMXComponents.dproj"/>
+    </Target>
+    <Target Name="dclCWSFMXComponents:Clean" DependsOnTargets="CWSFMXComponents:Clean">
+        <MSBuild Projects="Packages\dclCWSFMXComponents.dproj" Targets="Clean"/>
+    </Target>
+    <Target Name="dclCWSFMXComponents:Make" DependsOnTargets="CWSFMXComponents:Make">
+        <MSBuild Projects="Packages\dclCWSFMXComponents.dproj" Targets="Make"/>
+    </Target>
+    <Target Name="Build">
+        <CallTarget Targets="CWSFMXComponents;dclCWSFMXComponents"/>
+    </Target>
+    <Target Name="Clean">
+        <CallTarget Targets="CWSFMXComponents:Clean;dclCWSFMXComponents:Clean"/>
+    </Target>
+    <Target Name="Make">
+        <CallTarget Targets="CWSFMXComponents:Make;dclCWSFMXComponents:Make"/>
+    </Target>
+    <Import Project="$(BDS)\Bin\CodeGear.Group.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Group.Targets')"/>
+</Project>

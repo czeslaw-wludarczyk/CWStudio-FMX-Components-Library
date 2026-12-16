@@ -1,0 +1,114 @@
+package CWSFMXComponents;
+
+{$R *.res}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE RELEASE}
+{$ENDIF IMPLICITBUILDING}
+{$DESCRIPTION 'CWStudio FMX Components - runtime'}
+{$LIBSUFFIX AUTO}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  fmx,
+  dbrtl;
+
+contains
+  CWSFMX.WinUI.Theme in '..\Source\CWSFMX.WinUI.Theme.pas',
+  CWSFMX.WinUI.Animator in '..\Source\CWSFMX.WinUI.Animator.pas',
+  CWSFMX.WinUI.WindowChrome in '..\Source\CWSFMX.WinUI.WindowChrome.pas',
+  CWSFMX.WinUI.PopupWindow.Win in '..\Source\CWSFMX.WinUI.PopupWindow.Win.pas',
+  CWSFMX.WinUI.ListPopup.Win in '..\Source\CWSFMX.WinUI.ListPopup.Win.pas',
+  CWSFMX.WinUI.MenuPopup.Win in '..\Source\CWSFMX.WinUI.MenuPopup.Win.pas',
+  CWSFMX.WinUI.GridPopup.Win in '..\Source\CWSFMX.WinUI.GridPopup.Win.pas',
+  CWSFMX.WinUI.GridFlyout in '..\Source\CWSFMX.WinUI.GridFlyout.pas',
+  CWSFMX.WinUI.RoundedClip in '..\Source\CWSFMX.WinUI.RoundedClip.pas',
+  CWSFMX.WinUI.CanvasD2D in '..\Source\CWSFMX.WinUI.CanvasD2D.pas',
+  CWSFMX.WinUI.WindowChrome.Win in '..\Source\CWSFMX.WinUI.WindowChrome.Win.pas',
+  CWSFMX.WinUI.SystemMenu in '..\Source\CWSFMX.WinUI.SystemMenu.pas',
+  CWSFMX.WinUI.TitleBar in '..\Source\CWSFMX.WinUI.TitleBar.pas',
+  CWSFMX.WinUI.Form in '..\Source\CWSFMX.WinUI.Form.pas',
+  CWSFMX.WinUI.Graphics in '..\Source\CWSFMX.WinUI.Graphics.pas',
+  CWSFMX.WinUI.SvgImport in '..\Source\CWSFMX.WinUI.SvgImport.pas',
+  CWSFMX.WinUI.Icon in '..\Source\CWSFMX.WinUI.Icon.pas',
+  CWSFMX.WinUI.ScrollBox in '..\Source\CWSFMX.WinUI.ScrollBox.pas',
+  CWSFMX.WinUI.NavigationView in '..\Source\CWSFMX.WinUI.NavigationView.pas',
+  CWSFMX.WinUI.ContentDialog in '..\Source\CWSFMX.WinUI.ContentDialog.pas',
+  CWSFMX.WinUI.DialogForm in '..\Source\CWSFMX.WinUI.DialogForm.pas',
+  CWSFMX.WinUI.Button in '..\Source\CWSFMX.WinUI.Button.pas',
+  CWSFMX.WinUI.DropDownButton in '..\Source\CWSFMX.WinUI.DropDownButton.pas',
+  CWSFMX.WinUI.CheckBox in '..\Source\CWSFMX.WinUI.CheckBox.pas',
+  CWSFMX.WinUI.ToggleSwitch in '..\Source\CWSFMX.WinUI.ToggleSwitch.pas',
+  CWSFMX.WinUI.Slider in '..\Source\CWSFMX.WinUI.Slider.pas',
+  CWSFMX.WinUI.RadioButton in '..\Source\CWSFMX.WinUI.RadioButton.pas',
+  CWSFMX.WinUI.Progress in '..\Source\CWSFMX.WinUI.Progress.pas',
+  CWSFMX.WinUI.ProgressGauge in '..\Source\CWSFMX.WinUI.ProgressGauge.pas',
+  CWSFMX.WinUI.SectionProgress in '..\Source\CWSFMX.WinUI.SectionProgress.pas',
+  CWSFMX.WinUI.TrendLabel in '..\Source\CWSFMX.WinUI.TrendLabel.pas',
+  CWSFMX.WinUI.TextBlock in '..\Source\CWSFMX.WinUI.TextBlock.pas',
+  CWSFMX.WinUI.Frame in '..\Source\CWSFMX.WinUI.Frame.pas',
+  CWSFMX.WinUI.ToggleButton in '..\Source\CWSFMX.WinUI.ToggleButton.pas',
+  CWSFMX.WinUI.HyperlinkButton in '..\Source\CWSFMX.WinUI.HyperlinkButton.pas',
+  CWSFMX.WinUI.SplitButton in '..\Source\CWSFMX.WinUI.SplitButton.pas',
+  CWSFMX.WinUI.InfoBar in '..\Source\CWSFMX.WinUI.InfoBar.pas',
+  CWSFMX.WinUI.Panel in '..\Source\CWSFMX.WinUI.Panel.pas',
+  CWSFMX.WinUI.RatingControl in '..\Source\CWSFMX.WinUI.RatingControl.pas',
+  CWSFMX.WinUI.RailButton in '..\Source\CWSFMX.WinUI.RailButton.pas',
+  CWSFMX.WinUI.NumberBox in '..\Source\CWSFMX.WinUI.NumberBox.pas',
+  CWSFMX.WinUI.RepeatButton in '..\Source\CWSFMX.WinUI.RepeatButton.pas',
+  CWSFMX.WinUI.AutoSuggestBox in '..\Source\CWSFMX.WinUI.AutoSuggestBox.pas',
+  CWSFMX.WinUI.ToolTipPopup.Win in '..\Source\CWSFMX.WinUI.ToolTipPopup.Win.pas',
+  CWSFMX.WinUI.ToolTip in '..\Source\CWSFMX.WinUI.ToolTip.pas',
+  CWSFMX.WinUI.Version in '..\Source\CWSFMX.WinUI.Version.pas',
+  CWSFMX.WinUI.SettingsCard in '..\Source\CWSFMX.WinUI.SettingsCard.pas',
+  CWSFMX.WinUI.TextBox in '..\Source\CWSFMX.WinUI.TextBox.pas',
+  CWSFMX.WinUI.PasswordBox in '..\Source\CWSFMX.WinUI.PasswordBox.pas',
+  CWSFMX.WinUI.Memo in '..\Source\CWSFMX.WinUI.Memo.pas',
+  CWSFMX.WinUI.Virtualization in '..\Source\CWSFMX.WinUI.Virtualization.pas',
+  CWSFMX.WinUI.TableView in '..\Source\CWSFMX.WinUI.TableView.pas',
+  CWSFMX.WinUI.DBTableView in '..\Source\CWSFMX.WinUI.DBTableView.pas',
+  CWSFMX.WinUI.ListView in '..\Source\CWSFMX.WinUI.ListView.pas',
+  CWSFMX.WinUI.ComboBox in '..\Source\CWSFMX.WinUI.ComboBox.pas',
+  CWSFMX.WinUI.CalendarTables in '..\Source\CWSFMX.WinUI.CalendarTables.pas',
+  CWSFMX.WinUI.CalendarCore in '..\Source\CWSFMX.WinUI.CalendarCore.pas',
+  CWSFMX.WinUI.CalendarView in '..\Source\CWSFMX.WinUI.CalendarView.pas',
+  CWSFMX.WinUI.CalendarPopup.Win in '..\Source\CWSFMX.WinUI.CalendarPopup.Win.pas',
+  CWSFMX.WinUI.PickerPopup.Win in '..\Source\CWSFMX.WinUI.PickerPopup.Win.pas',
+  CWSFMX.WinUI.TimePicker in '..\Source\CWSFMX.WinUI.TimePicker.pas',
+  CWSFMX.WinUI.DatePicker in '..\Source\CWSFMX.WinUI.DatePicker.pas',
+  CWSFMX.WinUI.CalendarDatePicker in '..\Source\CWSFMX.WinUI.CalendarDatePicker.pas',
+  CWSFMX.WinUI.FlyoutMenu.Win in '..\Source\CWSFMX.WinUI.FlyoutMenu.Win.pas',
+  CWSFMX.WinUI.PopupMenu in '..\Source\CWSFMX.WinUI.PopupMenu.pas',
+  CWSFMX.WinUI.InfoBadge in '..\Source\CWSFMX.WinUI.InfoBadge.pas',
+  CWSFMX.WinUI.MenuBar in '..\Source\CWSFMX.WinUI.MenuBar.pas',
+  CWSFMX.WinUI.CommandBar in '..\Source\CWSFMX.WinUI.CommandBar.pas',
+  CWSFMX.WinUI.ColorPicker in '..\Source\CWSFMX.WinUI.ColorPicker.pas',
+  CWSFMX.WinUI.PersonPicture in '..\Source\CWSFMX.WinUI.PersonPicture.pas',
+  CWSFMX.WinUI.Expander in '..\Source\CWSFMX.WinUI.Expander.pas',
+  CWSFMX.WinUI.TrayIcon in '..\Source\CWSFMX.WinUI.TrayIcon.pas',
+  CWSFMX.WinUI.StackPanel in '..\Source\CWSFMX.WinUI.StackPanel.pas',
+  CWSFMX.WinUI.AppVersion in '..\Source\CWSFMX.WinUI.AppVersion.pas';
+
+end.

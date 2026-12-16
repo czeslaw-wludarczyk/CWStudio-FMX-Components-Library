@@ -1,0 +1,57 @@
+package dclCWSFMXComponents;
+
+{$R *.res}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE RELEASE}
+{$ENDIF IMPLICITBUILDING}
+{$DESCRIPTION 'CWStudio FMX Components'}
+{$LIBSUFFIX AUTO}
+{$DESIGNONLY}
+{$IMPLICITBUILD ON}
+
+requires
+  rtl,
+  fmx,
+  designide,
+  vcl,
+  dbrtl,
+  CWSFMXComponents;
+
+contains
+  CWSFMX.WinUI.Reg in '..\Source\Design\CWSFMX.WinUI.Reg.pas',
+  CWSFMX.WinUI.FormWizard in '..\Source\Design\CWSFMX.WinUI.FormWizard.pas',
+  CWSFMX.WinUI.FrameDesign in '..\Source\Design\CWSFMX.WinUI.FrameDesign.pas',
+  CWSFMX.WinUI.NavigationViewEditor in '..\Source\Design\CWSFMX.WinUI.NavigationViewEditor.pas',
+  CWSFMX.WinUI.PopupMenuEditor in '..\Source\Design\CWSFMX.WinUI.PopupMenuEditor.pas',
+  CWSFMX.WinUI.DesignTheme in '..\Source\Design\CWSFMX.WinUI.DesignTheme.pas',
+  CWSFMX.WinUI.GlyphPicker in '..\Source\Design\CWSFMX.WinUI.GlyphPicker.pas',
+  CWSFMX.WinUI.PropertyGrid in '..\Source\Design\CWSFMX.WinUI.PropertyGrid.pas',
+  CWSFMX.WinUI.DesignScrollBar in '..\Source\Design\CWSFMX.WinUI.DesignScrollBar.pas',
+  CWSFMX.WinUI.ItemsEditor in '..\Source\Design\CWSFMX.WinUI.ItemsEditor.pas',
+  CWSFMX.WinUI.TableViewEditor in '..\Source\Design\CWSFMX.WinUI.TableViewEditor.pas',
+  CWSFMX.WinUI.SplitButtonEditor in '..\Source\Design\CWSFMX.WinUI.SplitButtonEditor.pas',
+  CWSFMX.WinUI.SectionProgressEditor in '..\Source\Design\CWSFMX.WinUI.SectionProgressEditor.pas',
+  CWSFMX.WinUI.ListViewEditor in '..\Source\Design\CWSFMX.WinUI.ListViewEditor.pas';
+
+end.

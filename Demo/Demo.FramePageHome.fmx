@@ -1,0 +1,79 @@
+object FramePageHome: TFramePageHome
+  Left = 0
+  Top = 0
+  Caption = 'Home'
+  ClientHeight = 480
+  ClientWidth = 640
+  FormFactor.Width = 320
+  FormFactor.Height = 480
+  FormFactor.Devices = [Desktop]
+  OnNavigatedTo = CWSFMXPageNavigatedTo
+  DesignerMasterStyle = 0
+  object Banner: TRectangle
+    Align = Top
+    Fill.Kind = Gradient
+    Fill.Gradient.Points = <
+      item
+        Color = xFF0067C0
+        Offset = 0.000000000000000000
+      end
+      item
+        Color = xFF6B2FBF
+        Offset = 1.000000000000000000
+      end>
+    Fill.Gradient.StartPosition.X = 0.000000000000000000
+    Fill.Gradient.StartPosition.Y = 0.000000000000000000
+    Fill.Gradient.StopPosition.X = 1.000000000000000000
+    Fill.Gradient.StopPosition.Y = 1.000000000000000000
+    Size.Width = 640.000000000000000000
+    Size.Height = 140.000000000000000000
+    Size.PlatformDefault = False
+    Stroke.Kind = None
+    object BannerTitle: TCWSFMXTextBlock
+      Text = 'Home'
+      Style = tbsTitle
+      TextWrapping = twNoWrap
+      TextColor = claWhite
+      Position.X = 36.000000000000000000
+      Position.Y = 32.000000000000000000
+    end
+    object BannerText: TCWSFMXTextBlock
+      Text = 'This page is TFramePageHome in Demo.FramePageHome.pas. The banner is clipped to the rounded corner.'
+      TextColor = xE6FFFFFF
+      Position.X = 36.000000000000000000
+      Position.Y = 80.000000000000000000
+      Size.Width = 560.000000000000000000
+      Anchors = [akLeft, akTop, akRight]
+    end
+  end
+  object NoteBox: TCWSFMXTextBox
+    Position.X = 36.000000000000000000
+    Position.Y = 168.000000000000000000
+    Size.Width = 320.000000000000000000
+    Size.Height = 60.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 0
+    Header = 'Note (kept when you come back)'
+    PlaceholderText = 'Type something'
+  end
+  object DetailsButton: TCWSFMXButton
+    Text = 'Open details of item 42'
+    ButtonStyle = cbsAccent
+    IconSize = 20.000000000000000000
+    IconSpacing = 8.000000000000000000
+    Position.X = 36.000000000000000000
+    Position.Y = 248.000000000000000000
+    Size.Width = 190.000000000000000000
+    Size.Height = 33.000000000000000000
+    Size.PlatformDefault = False
+    TabOrder = 1
+    OnClick = DetailsButtonClick
+  end
+  object VisitsBlock: TCWSFMXTextBlock
+    Text = '-'
+    Foreground = tfSecondary
+    Position.X = 36.000000000000000000
+    Position.Y = 300.000000000000000000
+    Size.Width = 560.000000000000000000
+  end
+end
