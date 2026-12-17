@@ -4,10 +4,18 @@
 [![RAD Studio 13](https://img.shields.io/badge/RAD%20Studio-13-E62431?logo=delphi&logoColor=white)](#installation-rad-studio-13)
 ![Platform: Windows](https://img.shields.io/badge/platform-Win32%20%7C%20Win64-lightgrey)
 [![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-green)](LICENSE)
+[![Video: YouTube](https://img.shields.io/badge/video-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/SeDfsjH6dpA)
+[![Donate: PayPal](https://img.shields.io/badge/donate-PayPal-00457C.svg?logo=paypal)](https://paypal.me/czeslaw80)
 
 FireMonkey components with the WinUI 3 / Windows 11 look. Every component class name starts with `TCWSFMX`.
 
 ![The demo application with the Mica backdrop: home page, sorting a table, SectionProgress and the switch from the dark to the light theme](Docs/Images/demo.gif)
+
+## Video
+
+[![CWStudio FMX Components - WinUI 3 / Windows 11 controls for Delphi FireMonkey (video on YouTube)](https://img.youtube.com/vi/SeDfsjH6dpA/maxresdefault.jpg)](https://youtu.be/SeDfsjH6dpA)
+
+A 2-minute tour of the components and the demo application: [watch on YouTube](https://youtu.be/SeDfsjH6dpA).
 
 ## Screenshots
 
@@ -1043,6 +1051,20 @@ The version of the application as a non-visual component (palette page **CWStudi
 ## Platform notes
 
 The custom chrome is implemented only for Windows (`CWSFMX.WinUI.WindowChrome.Win`). On other platforms the form hides the custom title bar and uses the native caption.
+
+## Support the author
+
+If you find CWStudio FMX Components useful and would like to support the ongoing development of the library, you can buy me a coffee or make a donation. Every contribution helps keep the project alive and growing:
+
+<div align="center">
+
+<a href="https://paypal.me/czeslaw80">
+  <img src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" alt="Donate via PayPal" />
+</a>
+
+**[💛 paypal.me/czeslaw80](https://paypal.me/czeslaw80)**
+
+</div>
 
 ## License
 
