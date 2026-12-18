@@ -963,6 +963,9 @@ end;
 
 procedure TCWSFMXRadioButton.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single);
 begin
+  // The release of a double click never came: see TCWSFMXButton.MouseDown.
+  if DoubleClick then
+    inherited MouseUp(Button, Shift, X, Y);
   FPointerFocus := True;
   FFocusVisual := False;
   if Button = TMouseButton.mbLeft then

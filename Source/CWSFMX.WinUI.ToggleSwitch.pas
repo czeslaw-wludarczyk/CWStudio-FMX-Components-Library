@@ -1073,6 +1073,9 @@ end;
 
 procedure TCWSFMXToggleSwitch.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single);
 begin
+  // The release of a double click never came: see TCWSFMXButton.MouseDown.
+  if DoubleClick then
+    inherited MouseUp(Button, Shift, X, Y);
   // Focus taken with the pointer: no focus rectangle (WinUI FocusState.Pointer).
   FPointerFocus := True;
   FFocusVisual := False;
