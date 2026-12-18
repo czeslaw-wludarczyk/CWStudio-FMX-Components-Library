@@ -1,6 +1,6 @@
 # CWStudio FMX Components Library
 
-[![Version](https://img.shields.io/badge/version-1.0.23-0078D4)](Source/CWSFMX.WinUI.Version.pas)
+[![Version](https://img.shields.io/badge/version-1.0.24-0078D4)](Source/CWSFMX.WinUI.Version.pas)
 [![RAD Studio 13](https://img.shields.io/badge/RAD%20Studio-13-E62431?logo=delphi&logoColor=white)](#installation-rad-studio-13)
 ![Platform: Windows](https://img.shields.io/badge/platform-Win32%20%7C%20Win64-lightgrey)
 [![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-green)](LICENSE)
@@ -689,6 +689,13 @@ Table.AddRow(['2', 'Item 2']);
     - The selection follows its rows through a sort, `AddRow` and `DeleteRow`. In `VirtualMode` it stays at its indices. It is kept as ranges, so all of 1,000,000 rows cost nothing.
   - `SelectedIndex` is the selected row in display order and `SelectedRow` is the same row as a source index. `OnSelectionChanged` reports changes.
   - The selected row gets the accent pill.
+  - `SelectionUnit` is `tsuRow` (default) or `tsuCell`, which selects cells: one cell with `tsmSingle`, a block of cells or whole columns with `tsmExtended`.
+    - A click selects one cell. A drag or Shift + click selects a block; the drag scrolls when held past an edge.
+    - Up / Down / Left / Right / Page Up / Page Down move by cells, Home / End go to the first / last column, Ctrl+Home / Ctrl+End to the corners of the table. Shift with them extends the block, Ctrl+A selects all cells and Ctrl+C (or Ctrl+Insert) copies.
+    - A click on a header that does not sort (`CanUserSortColumns` or `CanSort` of the column off) selects the column; Ctrl adds or removes one, Shift selects a range. Headers that sort keep sorting.
+    - `SelectCells(FromColumn, FromRow, ToColumn, ToRow)`, `SelectColumns(From, To, Keep)`, `IsCellSelected(Column, Row)`, `SelectedColumns`, `SelectedCellCount`. `SelectedCount` and the rows functions tell the rows that hold selected cells.
+    - The block is marked by a 30 % accent fill and a 1 px accent edge, drawn over the cell colors. In `OnGetCellStyle` / `OnDrawCell`, `tcsSelected` and `tcsCurrent` are about the cell.
+  - `SelectionText` is the selection as text (tab between columns, line break after every row, as Excel pastes it; one cell gives its text only) and `CopyToClipboard` puts it on the clipboard. Both work with `tsuRow` too, where Ctrl+C is left to the application.
   - Keys:
     - Up / Down / Page Up / Page Down / Home / End move and select the current row.
     - Left / Right scroll sideways.
@@ -717,7 +724,7 @@ Table.AddRow(['2', 'Item 2']);
 - **Not measured:** these could not be measured without driving Gallery with the mouse, so they follow other WinUI tokens:
   - Pointer-over and pressed fills use the ListView tokens: `SubtleFillSecondary` / `SubtleFillTertiary`, and `SubtleFillTertiary` for a selected row under the pointer.
   - The sort indicator is the Up / Down glyph of the icon font at 12 px.
-- **Deviations:** WinUI moves a current cell with the keyboard; this control moves a current row. Cell editing, grouping and filtering are not part of this release.
+- **Deviations:** WinUI moves a current cell with the keyboard; this control moves a current row, or a cell with `SelectionUnit = tsuCell`. Cell editing, grouping and filtering are not part of this release.
 
 ## TCWSFMXDBTableView
 
@@ -738,6 +745,7 @@ DBTable.DataSource := DataSource1;   // DataSource1.DataSet := FDMemTable1
   - The current record is marked apart from the selection. Moving the cursor in code, with the wheel or with the scroll bar leaves the selection alone.
   - The selection survives a sort; deleted records leave it. Closing the dataset clears it.
   - A range or `SelectAll` reads the bookmark of every record in it; `AfterScroll` fires once for a range and not for `SelectAll`. A range needs a dataset that knows `RecNo`.
+- **Cells:** `SelectionUnit = tsuCell` works as in `TCWSFMXTableView`. The block is kept as records (bookmarks), so it follows them through a sort. `SelectionText` and Ctrl+C walk over the selected records and return to the current one.
 - **Reading records:** only the records in view are read. The data link buffers as many records as the body shows (`BufferCount`).
 - **Row count:** the scroll range comes from `RecordCount`. A dataset that does not know its size (-1) scrolls through the buffer only.
 - **Columns:** without persistent columns the table shows every visible field.

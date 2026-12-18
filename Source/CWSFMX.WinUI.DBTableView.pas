@@ -48,6 +48,9 @@ unit CWSFMX.WinUI.DBTableView;
   wheel or the scroll bar then leaves the selection alone. A Shift range needs
   a dataset that knows RecNo.
 
+  SelectionUnit = tsuCell selects cells of these records (one cell, a block or
+  whole columns); Ctrl+C or CopyToClipboard copies them.
+
   Columns: without persistent columns the table shows every visible field of
   the dataset (header = DisplayLabel, width from DisplayWidth), rebuilt when
   the dataset opens or its fields change, and not stored in the form. Add
@@ -72,7 +75,7 @@ unit CWSFMX.WinUI.DBTableView;
 interface
 
 uses
-  System.Classes, System.Types, System.UITypes, System.Generics.Collections, Data.DB,
+  System.SysUtils, System.Classes, System.Types, System.UITypes, System.Generics.Collections, Data.DB,
   FMX.Types, FMX.Controls,
   CWSFMX.WinUI.TableView;
 
@@ -210,6 +213,11 @@ type
     procedure SelectRow(const AIndex: Integer); override;
     procedure PickRow(const AIndex: Integer; const AShift: TShiftState; const ASelect: Boolean); override;
     procedure SelectionModeChanged(const AOld: TCWSFMXTableSelectionMode); override;
+    /// <summary>Reads the bookmark of every record.</summary>
+    procedure SelectAllRows; override;
+    /// <summary>Walks over the selected records; the cursor and the view stay.</summary>
+    procedure ReadSelectedRows(const AColumns: TArray<Integer>;
+      const AProc: TProc<TArray<string>>); override;
     function GetSelectedCount: Integer; override;
     function MarksCurrentRow: Boolean; override;
     /// <summary>As in TDBGrid: a notch moves the current record by one row
@@ -229,8 +237,6 @@ type
     destructor Destroy; override;
     procedure ScrollToRow(const ARow: Integer); override;
     function IsRowSelected(const ARow: Integer): Boolean; override;
-    /// <summary>Reads the bookmark of every record (tsmExtended only).</summary>
-    procedure SelectAll; override;
     procedure ClearSelection; override;
     /// <summary>The selected records, in dataset order when the dataset
     /// compares bookmarks; in tsmSingle the current one. Records deleted
@@ -255,7 +261,7 @@ type
 implementation
 
 uses
-  System.SysUtils, System.Math, System.TypInfo, System.Variants, System.Generics.Defaults;
+  System.Math, System.TypInfo, System.Variants, System.Generics.Defaults;
 
 const
   { Width of a default column per character of Field.DisplayWidth, and the
@@ -1196,7 +1202,7 @@ begin
   MarksEdited(Before);
 end;
 
-procedure TCWSFMXDBTableView.SelectAll;
+procedure TCWSFMXDBTableView.SelectAllRows;
 var
   DS: TDataSet;
   Before: TArray<string>;
@@ -1325,6 +1331,62 @@ begin
       begin
         Result := DS.CompareBookmarks(L, R);
       end));
+end;
+
+procedure TCWSFMXDBTableView.ReadSelectedRows(const AColumns: TArray<Integer>;
+  const AProc: TProc<TArray<string>>);
+var
+  DS: TDataSet;
+  Marks: TArray<TBookmark>;
+  Cursor, Mark: TBookmark;
+  Offset, Rows: Integer;
+
+  procedure ReadRecord;
+  var
+    Texts: TArray<string>;
+    Field: TField;
+    I: Integer;
+  begin
+    SetLength(Texts, Length(AColumns));
+    for I := 0 to High(AColumns) do
+    begin
+      Field := FieldOf(AColumns[I]);
+      if Field <> nil then
+        Texts[I] := Field.DisplayText;
+    end;
+    AProc(Texts);
+  end;
+
+begin
+  if (FDataLink = nil) or not FDataLink.Active or DataSet.IsEmpty then
+    Exit;
+  DS := DataSet;
+  if SelectionMode = tsmSingle then
+  begin
+    ReadRecord;
+    Exit;
+  end;
+  // The walk leaves the cursor record: an edit of it is written first.
+  DS.CheckBrowseMode;
+  Marks := SelectedBookmarks;
+  Offset := FDataLink.ActiveRecord;
+  Rows := FDataLink.RecordCount;
+  BeginWalk;
+  try
+    Cursor := DS.Bookmark;
+    try
+      for Mark in Marks do
+      begin
+        DS.Bookmark := Mark;
+        ReadRecord;
+      end;
+    finally
+      DS.Bookmark := Cursor;
+      KeepView(Offset, Rows);
+    end;
+  finally
+    EndWalk;
+  end;
 end;
 
 procedure TCWSFMXDBTableView.MouseWheel(Shift: TShiftState; WheelDelta: Integer;

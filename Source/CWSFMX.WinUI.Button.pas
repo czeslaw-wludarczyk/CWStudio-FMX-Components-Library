@@ -1450,6 +1450,11 @@ end;
 
 procedure TCWSFMXButton.MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single);
 begin
+  { The release of a double click never came: OnClick disabled the button or
+    showed a modal window. FMX would still take this press for a part of that
+    double click and send no Click. }
+  if DoubleClick then
+    inherited MouseUp(Button, Shift, X, Y);
   // Focus taken with the pointer: no focus rectangle (WinUI FocusState.Pointer).
   FPointerFocus := True;
   FFocusVisual := False;

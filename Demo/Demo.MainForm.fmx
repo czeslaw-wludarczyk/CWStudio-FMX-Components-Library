@@ -6540,7 +6540,7 @@ object MainForm: TMainForm
               '(ID cannot be sorted, Value sorts largest first, the third click' +
               ' restores the source order), drag the right edge of a header to ' +
               'resize a column. Extended selects several rows: Ctrl, Shift, a d' +
-              'rag, Ctrl+A.'
+              'rag, Ctrl+A. Cells selects a block of cells, Ctrl+C copies it.'
           end
           object TableBasicTitle: TLabel
             Tag = 102
@@ -6625,7 +6625,8 @@ object MainForm: TMainForm
               Items.Strings = (
                 'None'
                 'Single'
-                'Extended')
+                'Extended'
+                'Cells')
               ItemIndex = 1
             end
             object TableSelectAllButton: TCWSFMXButton
@@ -6884,7 +6885,8 @@ object MainForm: TMainForm
               Items.Strings = (
                 'None'
                 'Single'
-                'Extended')
+                'Extended'
+                'Cells')
               ItemIndex = 1
             end
             object DBTableSelectAllButton: TCWSFMXButton

@@ -67,9 +67,11 @@ unit Demo.MainForm;
                    [-tvhovercolor] [-tvhover X,Y] (pointer over the table)
                    [-tvautofit] (AutoFitColumns)
                    [-tvextended] (tsmExtended, rows 2-4 and 6 selected)
+                   [-tvselcells] (tsuCell, a block of 3 x 3 cells)
                  -dbtableview (DB TableView page) [-dbrecno N] [-dbfocus] [-dbclosed]
                    [-dbautofit] (AutoFitColumns)
                    [-dbextended] (tsmExtended, every record selected)
+                   [-dbselcells] (tsuCell, a block of 2 x 4 cells)
                  -expander (Expander page) [-expopen] (expands the first three expanders)
                    [-expanim] (expands the first expander 1.5 s after start and collapses
                    it 1.5 s later, for animation recordings) [-expanimup] (the same with
@@ -3745,6 +3747,22 @@ end;
 type
   TTableAccess = class(TCWSFMXCustomTableView);
 
+const
+  { The last entry of both mode boxes: tsmExtended with SelectionUnit = tsuCell. }
+  ModeCells = 3;
+
+procedure SetTableMode(const ATable: TCWSFMXCustomTableView; const AMode: Integer);
+begin
+  if AMode = ModeCells then begin
+    TTableAccess(ATable).SelectionUnit := tsuCell;
+    TTableAccess(ATable).SelectionMode := tsmExtended;
+  end
+  else begin
+    TTableAccess(ATable).SelectionUnit := tsuRow;
+    TTableAccess(ATable).SelectionMode := TCWSFMXTableSelectionMode(AMode);
+  end;
+end;
+
 procedure TMainForm.BasicTableSelectionChanged(Sender: TObject);
 const
   MaxNames = 4;
@@ -3752,7 +3770,13 @@ var
   Names: string;
   Row: Integer;
 begin
-  if BasicTable.SelectedCount > 1 then begin
+  if (BasicTable.SelectionUnit = tsuCell) and (BasicTable.SelectedCellCount > 0) then begin
+    if BasicTable.SelectedCellCount = 1 then
+      TableOutputLabel.Text := 'Output: cell ' + BasicTable.SelectionText
+    else
+      TableOutputLabel.Text := Format('Output: %d cells selected', [BasicTable.SelectedCellCount]);
+  end
+  else if BasicTable.SelectedCount > 1 then begin
     // SelectedRows: source rows, from top to bottom of the table.
     Names := '';
     if BasicTable.SelectedCount <= MaxNames then
@@ -3779,12 +3803,14 @@ var
 begin
   if TableModeCombo.ItemIndex < 0 then
     Exit;
-  BasicTable.SelectionMode := TCWSFMXTableSelectionMode(TableModeCombo.ItemIndex);
+  SetTableMode(BasicTable, TableModeCombo.ItemIndex);
   Extended := BasicTable.SelectionMode = tsmExtended;
   // SelectAll and SelectRange do nothing in the other modes.
   TableSelectAllButton.Enabled := Extended;
   TableSelectRangeButton.Enabled := Extended;
-  if Extended then
+  if TableModeCombo.ItemIndex = ModeCells then
+    TableOutputLabel.Text := 'Output: drag, Shift, Ctrl+A, Ctrl+C copies'
+  else if Extended then
     TableOutputLabel.Text := 'Output: Ctrl, Shift, a drag or Ctrl+A'
   else
     BasicTableSelectionChanged(BasicTable);
@@ -3798,7 +3824,10 @@ end;
 procedure TMainForm.TableSelectRangeClick(Sender: TObject);
 begin
   // Display rows; AKeep = True would add them to the selection.
-  BasicTable.SelectRange(1, 3);
+  if BasicTable.SelectionUnit = tsuCell then
+    BasicTable.SelectCells(0, 1, BasicTable.Columns.Count - 1, 3)
+  else
+    BasicTable.SelectRange(1, 3);
 end;
 
 procedure TMainForm.TableClearSelClick(Sender: TObject);
@@ -3999,7 +4028,9 @@ begin
           'Output: record %d of %d, %s',
           [DemoMemTable.RecNo, DemoMemTable.RecordCount, DemoMemTable.FieldByName('Name').AsString]
       );
-  if DBTable.SelectionMode = tsmExtended then
+  if DBTable.SelectionUnit = tsuCell then
+    DBTableOutputLabel.Text := DBTableOutputLabel.Text + sLineBreak + Format('Selected cells: %d', [DBTable.SelectedCellCount])
+  else if DBTable.SelectionMode = tsmExtended then
     DBTableOutputLabel.Text := DBTableOutputLabel.Text + sLineBreak + Format('Selected: %d', [DBTable.SelectedCount]);
 end;
 
@@ -4013,7 +4044,7 @@ procedure TMainForm.DBTableModeComboChange(Sender: TObject);
 begin
   if DBTableModeCombo.ItemIndex < 0 then
     Exit;
-  DBTable.SelectionMode := TCWSFMXTableSelectionMode(DBTableModeCombo.ItemIndex);
+  SetTableMode(DBTable, DBTableModeCombo.ItemIndex);
   DBTableSelectAllButton.Enabled := DBTable.SelectionMode = tsmExtended;
   // In tsmSingle the selected row is the current record: nothing to clear.
   DBTableClearSelButton.Enabled := DBTable.SelectionMode = tsmExtended;
@@ -4317,6 +4348,10 @@ begin
     BasicTable.SelectRange(1, 3);
     BasicTable.SelectRange(5, 5, True);
   end;
+  if FindCmdLineSwitch('tvselcells') then begin
+    TableModeCombo.ItemIndex := ModeCells;
+    BasicTable.SelectCells(1, 1, 3, 3);
+  end;
   if FindCmdLineSwitch('tvcells') then
     SelectPage(dpTableCells);
   if FindCmdLineSwitch('tvcellcolors') then
@@ -4390,6 +4425,10 @@ begin
   if FindCmdLineSwitch('dbextended') then begin
     DBTableModeCombo.ItemIndex := Ord(tsmExtended);
     DBTable.SelectAll;
+  end;
+  if FindCmdLineSwitch('dbselcells') then begin
+    DBTableModeCombo.ItemIndex := ModeCells;
+    DBTable.SelectCells(1, 1, 2, 4);
   end;
   if FindCmdLineSwitch('dbfocus') then
     TThread.ForceQueue(
