@@ -1,6 +1,6 @@
 # CWStudio FMX Components Library
 
-[![Version](https://img.shields.io/badge/version-1.0.22-0078D4)](Source/CWSFMX.WinUI.Version.pas)
+[![Version](https://img.shields.io/badge/version-1.0.23-0078D4)](Source/CWSFMX.WinUI.Version.pas)
 [![RAD Studio 13](https://img.shields.io/badge/RAD%20Studio-13-E62431?logo=delphi&logoColor=white)](#installation-rad-studio-13)
 ![Platform: Windows](https://img.shields.io/badge/platform-Win32%20%7C%20Win64-lightgrey)
 [![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-green)](LICENSE)
