@@ -27,8 +27,8 @@ unit CWSFMX.WinUI.TableView;
   no Skia).
 
   A table of rows and developer-defined columns: a header row that stays at
-  the top and scrolls sideways with the cells, single row selection marked by
-  the accent pill, sorting by a click on a column header (ascending,
+  the top and scrolls sideways with the cells, selection of one row or of
+  several (SelectionMode) marked by the accent pill, sorting by a click on a column header (ascending,
   descending, back to the source order), column resizing by dragging the
   right edge of a header, frozen leading columns, three densities, grid lines,
   row banding and a text for the empty table. Only the rows in view are
@@ -228,7 +228,10 @@ type
   TCWSFMXTableGridLines = (tglAll, tglHorizontal, tglNone, tglVertical);
 
   /// <summary>Row selection (TableViewSelectionMode).</summary>
-  TCWSFMXTableSelectionMode = (tsmNone, tsmSingle);
+  /// <remarks>tsmExtended selects several rows: a click selects one row, Ctrl
+  /// toggles a row, Shift selects a range, a drag selects the rows it passes,
+  /// Ctrl+A selects all.</remarks>
+  TCWSFMXTableSelectionMode = (tsmNone, tsmSingle, tsmExtended);
 
   TCWSFMXTableSortDirection = (tsdNone, tsdAscending, tsdDescending);
 
@@ -592,6 +595,12 @@ type
       standard rows). }
     FScrollY: Double;
     FSelectedIndex: Integer;
+    { tsmExtended: the selected display rows, the row a Shift range starts
+      from, and a press that became a drag over the rows. }
+    FSelection: TCWSFMXIndexRanges;
+    FAnchorIndex: Integer;
+    FDragSelecting: Boolean;
+    FPressedShift: TShiftState;
     FCurrentIndex: Integer;
     FSortColumn: Integer;
     FSortDirection: TCWSFMXTableSortDirection;
@@ -784,7 +793,15 @@ type
     procedure PaintFocus(const AOpacity: Single);
     procedure PaintEmpty(const AOpacity: Single);
     procedure CycleSort(const AVisibleColumn: Integer);
-    procedure SetCurrent(const AIndex: Integer; const ASelect: Boolean);
+    procedure SetCurrent(const AIndex: Integer; const ASelect: Boolean;
+      const AShift: TShiftState = []);
+    { A drag over the rows (tsmExtended) reached a point; above or below the
+      body it goes on by one row. }
+    procedure DragSelect(const APoint: TPointF);
+    function GetSelectionRanges: TArray<TCWSFMXIndexRange>;
+    { After a change of FSelection: SelectedIndex, and the event when the set
+      is not the one of ABefore. }
+    procedure SelectionEdited(const ABefore: TArray<TCWSFMXIndexRange>; const AIndex: Integer);
     { ICWSFMXPaletteClient }
     procedure PaletteChanged;
     { ICWSFMXScrollBarHost }
@@ -842,6 +859,17 @@ type
     /// <summary>The user picked a row (click, keyboard). The base selects it;
     /// a dataset view moves its cursor there.</summary>
     procedure SelectRow(const AIndex: Integer); virtual;
+    /// <summary>tsmExtended: the user went to a row with AShift (Ctrl, Shift).
+    /// ASelect = False only moves the current row (Ctrl + arrows).</summary>
+    procedure PickRow(const AIndex: Integer; const AShift: TShiftState; const ASelect: Boolean); virtual;
+    /// <summary>SelectionMode changed (already set): carries the selection over.</summary>
+    procedure SelectionModeChanged(const AOld: TCWSFMXTableSelectionMode); virtual;
+    function GetSelectedCount: Integer; virtual;
+    /// <summary>tsmExtended: the current row shows a fill of its own while it
+    /// is not selected (a dataset cursor). The base returns False.</summary>
+    function MarksCurrentRow: Boolean; virtual;
+    /// <summary>Writes SelectedIndex with no side effects.</summary>
+    procedure SetSelectedIndexRaw(const AIndex: Integer);
     /// <summary>Sets the current (keyboard) row without selecting it.</summary>
     procedure SetCurrentIndex(const AIndex: Integer);
     { Geometry }
@@ -1001,7 +1029,17 @@ type
     property RowCount: Integer read GetRowCount;
     /// <summary>Text of a cell in display order (AColumn = index into Columns).</summary>
     property DisplayText[const AColumn, ARow: Integer]: string read GetCellText;
-    /// <summary>Selected row in display order, -1 when none.</summary>
+    /// <summary>The display row is selected. A dataset table knows only the
+    /// rows in view (see SelectedBookmarks).</summary>
+    function IsRowSelected(const ARow: Integer): Boolean; virtual;
+    /// <summary>Selects every row (tsmExtended only).</summary>
+    procedure SelectAll; virtual;
+    procedure ClearSelection; virtual;
+    /// <summary>Number of selected rows.</summary>
+    property SelectedCount: Integer read GetSelectedCount;
+    /// <summary>Selected row in display order, -1 when none. With several
+    /// rows (tsmExtended) the one picked last, or the first one when that is
+    /// not selected; writing it selects this row only.</summary>
     property SelectedIndex: Integer read FSelectedIndex write SetSelectedIndex;
     /// <summary>Row with the keyboard focus, in display order.</summary>
     property CurrentIndex: Integer read FCurrentIndex;
@@ -1185,6 +1223,10 @@ type
     procedure SetCell(const AColumn, ARow: Integer; const Value: string);
     function GetSelectedRow: Integer;
     procedure SetSelectedRow(const Value: Integer);
+    { tsmExtended: the selection as a flag per source row, to carry it over a
+      new order of the rows. }
+    function SelectionBySource(const ACount: Integer): TArray<Boolean>;
+    procedure SetSelectionBySource(const AFlags: TArray<Boolean>; const AAnchor, ASelected: Integer);
     function JoinRow(const AValues: TArray<string>): string;
   protected
     procedure ColumnsChanged; override;
@@ -1240,6 +1282,13 @@ type
     property Cells[const AColumn, ARow: Integer]: string read GetCell write SetCell;
     /// <summary>Selected source row, -1 when none.</summary>
     property SelectedRow: Integer read GetSelectedRow write SetSelectedRow;
+    /// <summary>The selected rows from top to bottom, as display rows.</summary>
+    function SelectedIndexes: TArray<Integer>;
+    /// <summary>The selected rows from top to bottom, as source rows.</summary>
+    function SelectedRows: TArray<Integer>;
+    /// <summary>Selects the display rows AFrom..ATo (tsmExtended only); AKeep
+    /// adds them to the selection.</summary>
+    procedure SelectRange(const AFrom, ATo: Integer; const AKeep: Boolean = False);
   published
     /// <summary>The rows, one line each, cells separated by Delimiter. Not
     /// shown, but kept, in VirtualMode. Add many lines between
@@ -1981,6 +2030,8 @@ end;
 constructor TCWSFMXCustomTableView.Create(AOwner: TComponent);
 begin
   inherited;
+  FSelection := TCWSFMXIndexRanges.Create;
+  FAnchorIndex := -1;
   FColumns := CreateColumns;
   FDensity := tdStandard;
   FGridLines := tglAll;
@@ -2057,6 +2108,7 @@ begin
   FreeAndNil(FTimer);
   FImageLink.Free;
   FImageCache.Free;
+  FreeAndNil(FSelection);
   FLayout.Free;
   FColumns.Free;
   inherited;
@@ -2290,6 +2342,10 @@ begin
     FSelectedIndex := -1;
   if FCurrentIndex >= Count then
     FCurrentIndex := Count - 1;
+  if FSelection.Truncate(Count) and (FSelectedIndex < 0) then
+    FSelectedIndex := FSelection.FirstIndex;
+  if FAnchorIndex >= Count then
+    FAnchorIndex := -1;
   if not FRowsAppended then
   begin
     FPressedRow := -1;
@@ -2331,14 +2387,148 @@ begin
 end;
 
 procedure TCWSFMXCustomTableView.SetSelectionMode(const Value: TCWSFMXTableSelectionMode);
+var
+  Old: TCWSFMXTableSelectionMode;
 begin
   if FSelectionMode <> Value then
   begin
+    Old := FSelectionMode;
     FSelectionMode := Value;
-    if Value = tsmNone then
-      SelectedIndex := -1;
+    FDragSelecting := False;
+    SelectionModeChanged(Old);
     Repaint;
   end;
+end;
+
+procedure TCWSFMXCustomTableView.SelectionModeChanged(const AOld: TCWSFMXTableSelectionMode);
+var
+  Several: Boolean;
+begin
+  Several := FSelection.Count > 1;
+  FSelection.Clear;
+  FAnchorIndex := -1;
+  if FSelectionMode = tsmNone then
+    SelectedIndex := -1
+  else if FSelectionMode = tsmExtended then
+  begin
+    FSelection.Add(FSelectedIndex);
+    FAnchorIndex := FSelectedIndex;
+  end
+  else if Several then
+    // Only SelectedIndex is left of several rows.
+    SelectionChanged;
+end;
+
+function TCWSFMXCustomTableView.IsRowSelected(const ARow: Integer): Boolean;
+begin
+  if FSelectionMode = tsmExtended then
+    Result := FSelection.Contains(ARow)
+  else
+    Result := (ARow >= 0) and (ARow = FSelectedIndex);
+end;
+
+function TCWSFMXCustomTableView.GetSelectedCount: Integer;
+begin
+  if FSelectionMode = tsmExtended then
+    Result := FSelection.Count
+  else
+    Result := Ord(FSelectedIndex >= 0);
+end;
+
+function TCWSFMXCustomTableView.MarksCurrentRow: Boolean;
+begin
+  Result := False;
+end;
+
+procedure TCWSFMXCustomTableView.SetSelectedIndexRaw(const AIndex: Integer);
+begin
+  FSelectedIndex := AIndex;
+end;
+
+function TCWSFMXCustomTableView.GetSelectionRanges: TArray<TCWSFMXIndexRange>;
+var
+  I: Integer;
+begin
+  SetLength(Result, FSelection.RangeCount);
+  for I := 0 to High(Result) do
+    Result[I] := FSelection[I];
+end;
+
+procedure TCWSFMXCustomTableView.SelectionEdited(const ABefore: TArray<TCWSFMXIndexRange>;
+  const AIndex: Integer);
+var
+  I: Integer;
+  Same: Boolean;
+begin
+  if FSelection.Contains(AIndex) then
+    FSelectedIndex := AIndex
+  else
+    FSelectedIndex := FSelection.FirstIndex;
+  Same := Length(ABefore) = FSelection.RangeCount;
+  if Same then
+    for I := 0 to High(ABefore) do
+      if (ABefore[I].First <> FSelection[I].First) or (ABefore[I].Last <> FSelection[I].Last) then
+      begin
+        Same := False;
+        Break;
+      end;
+  Repaint;
+  if not Same then
+    SelectionChanged;
+end;
+
+procedure TCWSFMXCustomTableView.PickRow(const AIndex: Integer; const AShift: TShiftState;
+  const ASelect: Boolean);
+var
+  Before: TArray<TCWSFMXIndexRange>;
+begin
+  if not ASelect or (AIndex < 0) or (AIndex >= GetRowCount) then
+    Exit;
+  Before := GetSelectionRanges;
+  if (ssShift in AShift) and (FAnchorIndex >= 0) then
+  begin
+    if not (ssCtrl in AShift) then
+      FSelection.Clear;
+    FSelection.AddRange(Min(FAnchorIndex, AIndex), Max(FAnchorIndex, AIndex));
+  end
+  else
+  begin
+    if not (ssCtrl in AShift) then
+    begin
+      FSelection.Clear;
+      FSelection.Add(AIndex);
+    end
+    else if not FSelection.Remove(AIndex) then
+      FSelection.Add(AIndex);
+    FAnchorIndex := AIndex;
+  end;
+  SelectionEdited(Before, AIndex);
+end;
+
+procedure TCWSFMXCustomTableView.SelectAll;
+var
+  Before: TArray<TCWSFMXIndexRange>;
+begin
+  if (FSelectionMode <> tsmExtended) or (GetRowCount = 0) then
+    Exit;
+  Before := GetSelectionRanges;
+  FSelection.AddRange(0, GetRowCount - 1);
+  SelectionEdited(Before, FCurrentIndex);
+end;
+
+procedure TCWSFMXCustomTableView.ClearSelection;
+var
+  Before: TArray<TCWSFMXIndexRange>;
+begin
+  if FSelectionMode <> tsmExtended then
+  begin
+    SelectedIndex := -1;
+    Exit;
+  end;
+  Before := GetSelectionRanges;
+  FSelection.Clear;
+  FAnchorIndex := -1;
+  SelectionEdited(Before, -1);
 end;
 
 procedure TCWSFMXCustomTableView.SetShowHeader(const Value: Boolean);
@@ -2432,6 +2622,14 @@ begin
     V := -1;
   if V >= 0 then
     FCurrentIndex := V;
+  if FSelectionMode = tsmExtended then
+  begin
+    if V >= 0 then
+      PickRow(V, [], True)
+    else
+      ClearSelection;
+    Exit;
+  end;
   if FSelectedIndex = V then
     Exit;
   FSelectedIndex := V;
@@ -2899,6 +3097,7 @@ begin
     reached (as when the button is let go); a pressed header or row does not
     click. }
   FDown := False;
+  FDragSelecting := False;
   FPressedOnCurrent := False;
   FPressedDouble := False;
   FPressedHeader := -1;
@@ -2997,7 +3196,7 @@ begin
   { The fill of the selected, pointer-over and pressed states; Null when
     the row has none of them. }
   Pal := Palette;
-  Selected := ARow = FSelectedIndex;
+  Selected := IsRowSelected(ARow);
   Hover := (ARow = FHoverRow) and AbsoluteEnabled;
   Pressed := (ARow = FPressedRow) and Hover and (FPressedElement < 0);
   if Hover and (TAlphaColorRec(FHoverColor).A > 0) then
@@ -3015,6 +3214,8 @@ begin
     Exit(Pal.SubtleFillTertiary);
   if Hover then
     Exit(Pal.SubtleFillSecondary);
+  if (FSelectionMode = tsmExtended) and (ARow = FCurrentIndex) and MarksCurrentRow then
+    Exit(Pal.SubtleFillTertiary);
   Result := TAlphaColors.Null;
 end;
 
@@ -3035,7 +3236,7 @@ end;
 function TCWSFMXCustomTableView.CellStates(const ARow, AVisibleColumn: Integer): TCWSFMXTableCellStates;
 begin
   Result := [];
-  if ARow = FSelectedIndex then
+  if IsRowSelected(ARow) then
     Include(Result, tcsSelected);
   if ARow = FCurrentIndex then
     Include(Result, tcsCurrent);
@@ -4615,7 +4816,7 @@ begin
         if Access then
           EndRowAccess;
       end;
-      if Row = FSelectedIndex then
+      if IsRowSelected(Row) then
       begin
         Pill := TRectF.Create(0, 0, WinUITableSelectionPillWidth, WinUITableSelectionPillHeight);
         Pill.Offset(Inner.Left + WinUITableSelectionPillLeft,
@@ -5175,6 +5376,10 @@ begin
     SetAnimating(False);
     Exit;
   end;
+  // A drag held above or below the rows goes on (every 50 ms).
+  if FDragSelecting and (Sender <> nil) and FPointerKnown and
+    ((FPointer.Y < BodyRect.Top) or (FPointer.Y >= BodyRect.Bottom)) then
+    DragSelect(FPointer);
   Time := NowMs;
   if PointerIn(LocalRect) or FVBar.PointerOver or FHBar.PointerOver then
     ShowIndicators
@@ -5281,8 +5486,16 @@ begin
         cell; the first click of a double click arrives as Click, the second
         as a press with ssDouble (see the FMX DblClick trap). }
       FPressedOnCurrent := (Info.Area = thaCell) and (Info.Row = FCurrentIndex) and
-        (Info.Column = FCurrentColumn) and (FSelectedIndex = Info.Row);
+        (Info.Column = FCurrentColumn) and IsRowSelected(Info.Row);
       FPressedDouble := ssDouble in Shift;
+      FPressedShift := Shift * [ssShift, ssCtrl];
+      FDragSelecting := False;
+      { tsmExtended: such a click changes the selection, it does not edit. }
+      if (FSelectionMode = tsmExtended) and ((FPressedShift <> []) or (SelectedCount > 1)) then
+      begin
+        FPressedOnCurrent := False;
+        FPressedDouble := FPressedDouble and (FPressedShift = []);
+      end;
     end;
   end;
   Repaint;
@@ -5323,9 +5536,44 @@ begin
     end;
     Exit;
   end;
+  if (FSelectionMode = tsmExtended) and (ssLeft in Shift) and
+    (FDragSelecting or ((FPressedRow >= 0) and (FPressedElement < 0))) then
+    DragSelect(P);
   UpdatePointerCursor;
   if UpdateHover then
     Repaint;
+end;
+
+procedure TCWSFMXCustomTableView.DragSelect(const APoint: TPointF);
+var
+  Body: TRectF;
+  Row: Integer;
+begin
+  Body := BodyRect;
+  if GetRowCount = 0 then
+    Exit;
+  if APoint.Y < Body.Top then
+    Row := Max(0, FCurrentIndex - 1)
+  else if APoint.Y >= Body.Bottom then
+    Row := Min(GetRowCount - 1, FCurrentIndex + 1)
+  else
+  begin
+    Row := RowAt(APoint.Y);
+    if Row < 0 then
+      Row := GetRowCount - 1; // below the last row
+  end;
+  if not FDragSelecting then
+  begin
+    if (Row = FPressedRow) and Body.Contains(TPointF.Create(Body.Left, APoint.Y)) then
+      Exit;
+    // The pressed row starts the range, unless Shift goes on with an earlier one.
+    FDragSelecting := True;
+    if not (ssShift in FPressedShift) then
+      SetCurrent(FPressedRow, True, FPressedShift);
+  end
+  else if Row = FCurrentIndex then
+    Exit;
+  SetCurrent(Row, True, FPressedShift + [ssShift]);
 end;
 
 procedure TCWSFMXCustomTableView.MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Single);
@@ -5359,6 +5607,9 @@ begin
       CycleSort(Head);
     end;
   end
+  else if FDragSelecting then
+    // The rows were selected on the way; the release is no click.
+    FDragSelecting := False
   else if FPressedRow >= 0 then
   begin
     Info := GetHitInfo(X, Y);
@@ -5376,7 +5627,7 @@ begin
       Element := Info.Element;
     // A part of the cell (a button ...) takes the click; the row stays as it is.
     if (Element < 0) and (Info.Row = Row) then
-      SetCurrent(Row, True);
+      SetCurrent(Row, True, FPressedShift);
     if (Info.Area = thaCell) and (Info.Row = Row) and (Info.VisibleColumn = VisCol) and
       (Info.Element = Element) then
     begin
@@ -5422,15 +5673,22 @@ end;
 
 { Keyboard and focus }
 
-procedure TCWSFMXCustomTableView.SetCurrent(const AIndex: Integer; const ASelect: Boolean);
+procedure TCWSFMXCustomTableView.SetCurrent(const AIndex: Integer; const ASelect: Boolean;
+  const AShift: TShiftState);
 var
-  Count: Integer;
+  Count, Row: Integer;
 begin
   Count := GetRowCount;
   if Count = 0 then
     Exit;
-  FCurrentIndex := EnsureRange(AIndex, 0, Count - 1);
-  if ASelect then
+  Row := EnsureRange(AIndex, 0, Count - 1);
+  // A Shift range with no start yet starts from the current row.
+  if (ssShift in AShift) and (FAnchorIndex < 0) then
+    FAnchorIndex := FCurrentIndex;
+  FCurrentIndex := Row;
+  if FSelectionMode = tsmExtended then
+    PickRow(Row, AShift, ASelect)
+  else if ASelect then
     SelectRow(FCurrentIndex);
   ScrollToRow(FCurrentIndex);
   Repaint;
@@ -5439,7 +5697,7 @@ end;
 procedure TCWSFMXCustomTableView.KeyDown(var Key: Word; var KeyChar: WideChar; Shift: TShiftState);
 var
   Page, Col: Integer;
-  Handled: Boolean;
+  Handled, Select: Boolean;
 begin
   inherited;
   if not AbsoluteEnabled then
@@ -5464,17 +5722,24 @@ begin
     Exit;
   Page := Max(1, Trunc(BodyRect.Height / RowPitch) - 1);
   Handled := True;
+  // tsmExtended: Ctrl moves the current row and leaves the selection alone.
+  Select := (FSelectionMode <> tsmExtended) or (Shift * [ssCtrl, ssShift] <> [ssCtrl]);
   case Key of
-    vkUp: SetCurrent(Max(0, FCurrentIndex - 1), True);
-    vkDown: SetCurrent(FCurrentIndex + 1, True);
-    vkPrior: SetCurrent(Max(0, FCurrentIndex - Page), True);
+    vkUp: SetCurrent(Max(0, FCurrentIndex - 1), Select, Shift);
+    vkDown: SetCurrent(FCurrentIndex + 1, Select, Shift);
+    vkPrior: SetCurrent(Max(0, FCurrentIndex - Page), Select, Shift);
     // Not past the last row: near MaxInt rows the sum would overflow.
-    vkNext: SetCurrent(FCurrentIndex + Min(Page, GetRowCount - 1 - FCurrentIndex), True);
-    vkHome: SetCurrent(0, True);
-    vkEnd: SetCurrent(GetRowCount - 1, True);
+    vkNext: SetCurrent(FCurrentIndex + Min(Page, GetRowCount - 1 - FCurrentIndex), Select, Shift);
+    vkHome: SetCurrent(0, Select, Shift);
+    vkEnd: SetCurrent(GetRowCount - 1, Select, Shift);
     vkLeft: MoveTo(False, FScrollX - KeyScrollStep);
     vkRight: MoveTo(False, FScrollX + KeyScrollStep);
-    vkSpace: SetCurrent(Max(0, FCurrentIndex), True);
+    vkSpace: SetCurrent(Max(0, FCurrentIndex), True, Shift);
+    vkA:
+      if (FSelectionMode = tsmExtended) and (Shift * [ssCtrl, ssShift, ssAlt] = [ssCtrl]) then
+        SelectAll
+      else
+        Handled := False;
   else
     Handled := False;
   end;
@@ -5800,7 +6065,8 @@ end;
 
 procedure TCWSFMXTableView.RowsChanged(Sender: TObject);
 var
-  Source: Integer;
+  Source, Anchor: Integer;
+  Flags: TArray<Boolean>;
 begin
   if FWritingRows then
     Exit;
@@ -5812,13 +6078,23 @@ begin
   end;
   // Keep the selected source row selected when the rows are only reordered.
   Source := -1;
+  Anchor := -1;
   if FUpdateCount = 0 then
+  begin
     Source := SelectedRow;
+    if SelectionMode = tsmExtended then
+    begin
+      Anchor := DisplayToSource(FAnchorIndex);
+      Flags := SelectionBySource(FRows.Count);
+    end;
+  end;
   FDataValid := False;
   FOrderValid := False;
   if FUpdateCount = 0 then
   begin
-    if (Source >= 0) and (Source < FRows.Count) then
+    if SelectionMode = tsmExtended then
+      SetSelectionBySource(Flags, Anchor, Source)
+    else if (Source >= 0) and (Source < FRows.Count) then
       FSelectedIndex := SourceToDisplay(Source)
     else
       FSelectedIndex := -1;
@@ -6073,6 +6349,84 @@ begin
   Result := -1;
 end;
 
+function TCWSFMXTableView.SelectionBySource(const ACount: Integer): TArray<Boolean>;
+var
+  Range: TCWSFMXIndexRange;
+  I, Source: Integer;
+begin
+  Result := nil;
+  SetLength(Result, ACount);
+  for Range in FSelection do
+    for I := Range.First to Range.Last do
+    begin
+      Source := DisplayToSource(I);
+      if (Source >= 0) and (Source < ACount) then
+        Result[Source] := True;
+    end;
+end;
+
+procedure TCWSFMXTableView.SetSelectionBySource(const AFlags: TArray<Boolean>;
+  const AAnchor, ASelected: Integer);
+var
+  I: Integer;
+begin
+  EnsureOrder;
+  FSelection.Clear;
+  for I := 0 to High(FOrder) do
+    if (FOrder[I] < Length(AFlags)) and AFlags[FOrder[I]] then
+      FSelection.Add(I);
+  FAnchorIndex := SourceToDisplay(AAnchor);
+  FSelectedIndex := SourceToDisplay(ASelected);
+  if not FSelection.Contains(FSelectedIndex) then
+    FSelectedIndex := FSelection.FirstIndex;
+end;
+
+function TCWSFMXTableView.SelectedIndexes: TArray<Integer>;
+var
+  Range: TCWSFMXIndexRange;
+  I, N: Integer;
+begin
+  if SelectionMode <> tsmExtended then
+  begin
+    if FSelectedIndex < 0 then
+      Exit(nil);
+    Exit(TArray<Integer>.Create(FSelectedIndex));
+  end;
+  SetLength(Result, FSelection.Count);
+  N := 0;
+  for Range in FSelection do
+    for I := Range.First to Range.Last do
+    begin
+      Result[N] := I;
+      Inc(N);
+    end;
+end;
+
+function TCWSFMXTableView.SelectedRows: TArray<Integer>;
+var
+  I: Integer;
+begin
+  Result := SelectedIndexes;
+  for I := 0 to High(Result) do
+    Result[I] := DisplayToSource(Result[I]);
+end;
+
+procedure TCWSFMXTableView.SelectRange(const AFrom, ATo: Integer; const AKeep: Boolean);
+var
+  Before: TArray<TCWSFMXIndexRange>;
+  Last: Integer;
+begin
+  if SelectionMode <> tsmExtended then
+    Exit;
+  Before := GetSelectionRanges;
+  if not AKeep then
+    FSelection.Clear;
+  Last := Min(Max(AFrom, ATo), GetRowCount - 1);
+  if FSelection.AddRange(Min(AFrom, ATo), Last) then
+    FAnchorIndex := EnsureRange(AFrom, 0, Last);
+  SelectionEdited(Before, ATo);
+end;
+
 function TCWSFMXTableView.GetSelectedRow: Integer;
 begin
   if FSelectedIndex < 0 then
@@ -6090,7 +6444,8 @@ end;
 
 procedure TCWSFMXTableView.ApplySort;
 var
-  Source, Current: Integer;
+  Source, Current, Anchor: Integer;
+  Flags: TArray<Boolean>;
 begin
   if FVirtualMode then
   begin
@@ -6101,9 +6456,14 @@ begin
   end;
   Source := GetSelectedRow;
   Current := DisplayToSource(FCurrentIndex);
+  Anchor := DisplayToSource(FAnchorIndex);
+  if SelectionMode = tsmExtended then
+    Flags := SelectionBySource(GetRowCount);
   FOrderValid := False;
   EnsureOrder;
-  if Source >= 0 then
+  if SelectionMode = tsmExtended then
+    SetSelectionBySource(Flags, Anchor, Source)
+  else if Source >= 0 then
     FSelectedIndex := SourceToDisplay(Source);
   if Current >= 0 then
     FCurrentIndex := SourceToDisplay(Current);
@@ -6113,8 +6473,9 @@ function TCWSFMXTableView.AddRow(const AValues: array of string): Integer;
 var
   Values: TArray<string>;
   Line: string;
-  I, Source: Integer;
+  I, Source, Anchor: Integer;
   Sorted: Boolean;
+  Flags: TArray<Boolean>;
 begin
   CheckOwnRows;
   SetLength(Values, Length(AValues));
@@ -6129,8 +6490,16 @@ begin
     delimiter gives two cells, as it does in Rows. }
   Sorted := (SortColumn >= 0) and (SortDirection <> tsdNone);
   Source := -1;
+  Anchor := -1;
   if Sorted and (FUpdateCount = 0) then
+  begin
     Source := SelectedRow;
+    if SelectionMode = tsmExtended then
+    begin
+      Anchor := DisplayToSource(FAnchorIndex);
+      Flags := SelectionBySource(FData.Count);
+    end;
+  end;
   FWritingRows := True;
   try
     Result := FRows.Add(Line);
@@ -6147,14 +6516,41 @@ begin
   end;
   // The new row may have come in above the selected one.
   if Source >= 0 then
-    FSelectedIndex := SourceToDisplay(Source);
+    if SelectionMode = tsmExtended then
+      SetSelectionBySource(Flags, Anchor, Source)
+    else
+      FSelectedIndex := SourceToDisplay(Source);
   DataChanged;
 end;
 
 procedure TCWSFMXTableView.DeleteRow(const ARow: Integer);
+var
+  Flags: TArray<Boolean>;
+  Anchor, Source: Integer;
 begin
   CheckOwnRows;
+  if (SelectionMode <> tsmExtended) or (FSelection.Count = 0) or (FUpdateCount > 0) or
+    (ARow < 0) or (ARow >= FRows.Count) then
+  begin
+    FRows.Delete(ARow);
+    Exit;
+  end;
+  // The other selected rows stay selected: the ones behind ARow move up by one.
+  Flags := SelectionBySource(FRows.Count);
+  Anchor := DisplayToSource(FAnchorIndex);
+  Source := SelectedRow;
   FRows.Delete(ARow);
+  System.Delete(Flags, ARow, 1);
+  if Anchor = ARow then
+    Anchor := -1
+  else if Anchor > ARow then
+    Dec(Anchor);
+  if Source = ARow then
+    Source := -1
+  else if Source > ARow then
+    Dec(Source);
+  SetSelectionBySource(Flags, Anchor, Source);
+  Repaint;
 end;
 
 procedure TCWSFMXTableView.Clear;

@@ -66,8 +66,10 @@ unit Demo.MainForm;
                    [-tvalt] [-tvfrozen] [-tvcompact] [-tvnogrid] [-tvempty]
                    [-tvhovercolor] [-tvhover X,Y] (pointer over the table)
                    [-tvautofit] (AutoFitColumns)
+                   [-tvextended] (tsmExtended, rows 2-4 and 6 selected)
                  -dbtableview (DB TableView page) [-dbrecno N] [-dbfocus] [-dbclosed]
                    [-dbautofit] (AutoFitColumns)
+                   [-dbextended] (tsmExtended, every record selected)
                  -expander (Expander page) [-expopen] (expands the first three expanders)
                    [-expanim] (expands the first expander 1.5 s after start and collapses
                    it 1.5 s later, for animation recordings) [-expanimup] (the same with
@@ -756,6 +758,11 @@ type
     TableBasicTitle: TLabel;
     TableBasicSample: TRectangle;
     BasicTable: TCWSFMXTableView;
+    TableModeCombo: TCWSFMXComboBox;
+    TableSelectAllButton: TCWSFMXButton;
+    TableSelectRangeButton: TCWSFMXButton;
+    TableClearSelButton: TCWSFMXButton;
+    TableDeleteSelButton: TCWSFMXButton;
     TableAltCheck: TCWSFMXCheckBox;
     TableFrozenCheck: TCWSFMXCheckBox;
     TableCompactCheck: TCWSFMXCheckBox;
@@ -773,6 +780,10 @@ type
     DBTableTitle: TLabel;
     DBTableSample: TRectangle;
     DBTable: TCWSFMXDBTableView;
+    DBTableModeCombo: TCWSFMXComboBox;
+    DBTableSelectAllButton: TCWSFMXButton;
+    DBTableClearSelButton: TCWSFMXButton;
+    DBTableSumButton: TCWSFMXButton;
     DBTablePriorButton: TCWSFMXButton;
     DBTableNextButton: TCWSFMXButton;
     DBTableActiveCheck: TCWSFMXCheckBox;
@@ -1136,6 +1147,16 @@ type
     procedure ApplyMemoSwitches;
     { TableView pages }
     procedure BasicTableSelectionChanged(Sender: TObject);
+    procedure TableModeComboChange(Sender: TObject);
+    procedure TableSelectAllClick(Sender: TObject);
+    procedure TableSelectRangeClick(Sender: TObject);
+    procedure TableClearSelClick(Sender: TObject);
+    procedure TableDeleteSelClick(Sender: TObject);
+    procedure DBTableSelectionChanged(Sender: TObject);
+    procedure DBTableModeComboChange(Sender: TObject);
+    procedure DBTableSelectAllClick(Sender: TObject);
+    procedure DBTableClearSelClick(Sender: TObject);
+    procedure DBTableSumClick(Sender: TObject);
     procedure BasicTableGetCellStyle(
         Sender: TObject;
         const AColumn: TCWSFMXTableColumn;
@@ -3725,8 +3746,23 @@ type
   TTableAccess = class(TCWSFMXCustomTableView);
 
 procedure TMainForm.BasicTableSelectionChanged(Sender: TObject);
+const
+  MaxNames = 4;
+var
+  Names: string;
+  Row: Integer;
 begin
-  if BasicTable.SelectedRow >= 0 then
+  if BasicTable.SelectedCount > 1 then begin
+    // SelectedRows: source rows, from top to bottom of the table.
+    Names := '';
+    if BasicTable.SelectedCount <= MaxNames then
+      for Row in BasicTable.SelectedRows do
+        Names := Names + ', ' + BasicTable.Cells[1, Row];
+    if Names <> '' then
+      Names := ': ' + Names.Substring(2);
+    TableOutputLabel.Text := Format('Output: %d rows selected%s', [BasicTable.SelectedCount, Names]);
+  end
+  else if BasicTable.SelectedRow >= 0 then
     TableOutputLabel.Text :=
         'Output: selected '
             + BasicTable.Cells[1, BasicTable.SelectedRow]
@@ -3735,6 +3771,57 @@ begin
             + ')'
   else
     TableOutputLabel.Text := 'Output: no selection';
+end;
+
+procedure TMainForm.TableModeComboChange(Sender: TObject);
+var
+  Extended: Boolean;
+begin
+  if TableModeCombo.ItemIndex < 0 then
+    Exit;
+  BasicTable.SelectionMode := TCWSFMXTableSelectionMode(TableModeCombo.ItemIndex);
+  Extended := BasicTable.SelectionMode = tsmExtended;
+  // SelectAll and SelectRange do nothing in the other modes.
+  TableSelectAllButton.Enabled := Extended;
+  TableSelectRangeButton.Enabled := Extended;
+  if Extended then
+    TableOutputLabel.Text := 'Output: Ctrl, Shift, a drag or Ctrl+A'
+  else
+    BasicTableSelectionChanged(BasicTable);
+end;
+
+procedure TMainForm.TableSelectAllClick(Sender: TObject);
+begin
+  BasicTable.SelectAll;
+end;
+
+procedure TMainForm.TableSelectRangeClick(Sender: TObject);
+begin
+  // Display rows; AKeep = True would add them to the selection.
+  BasicTable.SelectRange(1, 3);
+end;
+
+procedure TMainForm.TableClearSelClick(Sender: TObject);
+begin
+  BasicTable.ClearSelection;
+end;
+
+procedure TMainForm.TableDeleteSelClick(Sender: TObject);
+var
+  Rows: TArray<Integer>;
+  I: Integer;
+begin
+  // In VirtualMode the rows belong to the application.
+  if BasicTable.VirtualMode then
+    Exit;
+  // From the last source row up, so that the other indices stay valid.
+  Rows := BasicTable.SelectedRows;
+  TArray.Sort<Integer>(Rows);
+  for I := High(Rows) downto 0 do
+    BasicTable.DeleteRow(Rows[I]);
+  // Without this tsmSingle would select the row that moved up.
+  BasicTable.ClearSelection;
+  TableOutputLabel.Text := Format('Output: %d row(s) deleted', [Length(Rows)]);
 end;
 
 procedure TMainForm.BasicTableGetCellStyle(
@@ -3784,6 +3871,9 @@ procedure TMainForm.BasicTableCellClick(
     const ARow, AElement: Integer
 );
 begin
+  // Several rows: the output keeps the selection (OnSelectionChanged).
+  if BasicTable.SelectionMode = tsmExtended then
+    Exit;
   TableOutputLabel.Text :=
       'Output: clicked '
           + AColumn.Header
@@ -3909,6 +3999,61 @@ begin
           'Output: record %d of %d, %s',
           [DemoMemTable.RecNo, DemoMemTable.RecordCount, DemoMemTable.FieldByName('Name').AsString]
       );
+  if DBTable.SelectionMode = tsmExtended then
+    DBTableOutputLabel.Text := DBTableOutputLabel.Text + sLineBreak + Format('Selected: %d', [DBTable.SelectedCount]);
+end;
+
+procedure TMainForm.DBTableSelectionChanged(Sender: TObject);
+begin
+  if DBTable.SelectionMode = tsmExtended then
+    DemoDataSourceDataChange(DemoDataSource, nil);
+end;
+
+procedure TMainForm.DBTableModeComboChange(Sender: TObject);
+begin
+  if DBTableModeCombo.ItemIndex < 0 then
+    Exit;
+  DBTable.SelectionMode := TCWSFMXTableSelectionMode(DBTableModeCombo.ItemIndex);
+  DBTableSelectAllButton.Enabled := DBTable.SelectionMode = tsmExtended;
+  // In tsmSingle the selected row is the current record: nothing to clear.
+  DBTableClearSelButton.Enabled := DBTable.SelectionMode = tsmExtended;
+  DemoDataSourceDataChange(DemoDataSource, nil);
+end;
+
+procedure TMainForm.DBTableSelectAllClick(Sender: TObject);
+begin
+  DBTable.SelectAll;
+end;
+
+procedure TMainForm.DBTableClearSelClick(Sender: TObject);
+begin
+  DBTable.ClearSelection;
+end;
+
+procedure TMainForm.DBTableSumClick(Sender: TObject);
+var
+  Marks: TArray<TBookmark>;
+  Mark, Current: TBookmark;
+  Sum: Integer;
+begin
+  if not DemoMemTable.Active then
+    Exit;
+  // The selected records through their bookmarks, as SelectedRows of TDBGrid.
+  Marks := DBTable.SelectedBookmarks;
+  Sum := 0;
+  DemoMemTable.DisableControls;
+  try
+    Current := DemoMemTable.Bookmark;
+    for Mark in Marks do begin
+      DemoMemTable.Bookmark := Mark;
+      Inc(Sum, DemoMemTable.FieldByName('Value').AsInteger);
+    end;
+    if DemoMemTable.BookmarkValid(Current) then
+      DemoMemTable.Bookmark := Current;
+  finally
+    DemoMemTable.EnableControls;
+  end;
+  DBTableOutputLabel.Text := Format('Output: sum of Value in %d record(s) = %d', [Length(Marks), Sum]);
 end;
 
 procedure TMainForm.DBTableMoveClick(Sender: TObject);
@@ -4133,12 +4278,16 @@ begin
   // The sample data has one order, and no rows to put back after "Empty".
   BasicTable.CanUserSortColumns := False;
   TableEmptyCheck.Enabled := False;
+  TableDeleteSelButton.Enabled := False;
 end;
 
 procedure TMainForm.ApplyTableSwitches;
 var
   Value: string;
 begin
+  TableModeComboChange(nil);
+  DBTableModeComboChange(nil);
+  TableOutputLabel.Text := 'Output: -';
   // -tableview opens the page; -tvvirtual gives the basic table 1,000,000
   // virtual rows (VirtualMode), -tvscroll N scrolls it to row N.
   if FindCmdLineSwitch('tableview') then
@@ -4163,6 +4312,11 @@ begin
     TableStyleCheck.Checked := True;
   if FindCmdLineSwitch('tvautofit') then
     TableAutoFitCheck.Checked := True;
+  if FindCmdLineSwitch('tvextended') then begin
+    TableModeCombo.ItemIndex := Ord(tsmExtended);
+    BasicTable.SelectRange(1, 3);
+    BasicTable.SelectRange(5, 5, True);
+  end;
   if FindCmdLineSwitch('tvcells') then
     SelectPage(dpTableCells);
   if FindCmdLineSwitch('tvcellcolors') then
@@ -4233,6 +4387,10 @@ begin
     DBTableActiveCheck.Checked := False;
   if FindCmdLineSwitch('dbautofit') then
     DBTableAutoFitCheck.Checked := True;
+  if FindCmdLineSwitch('dbextended') then begin
+    DBTableModeCombo.ItemIndex := Ord(tsmExtended);
+    DBTable.SelectAll;
+  end;
   if FindCmdLineSwitch('dbfocus') then
     TThread.ForceQueue(
         nil,

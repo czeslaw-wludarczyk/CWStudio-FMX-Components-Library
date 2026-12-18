@@ -682,7 +682,11 @@ Table.AddRow(['2', 'Item 2']);
   - Numbers compare as numbers and other text compares with `CompareText`. Equal rows keep their source order.
   - `OnCompare` replaces the comparison. `SortBy` sorts from code, and `OnSorted` reports every sort.
 - **Selection:**
-  - `SelectionMode` is `tsmSingle` (default) or `tsmNone`.
+  - `SelectionMode` is `tsmSingle` (default), `tsmExtended` (several rows) or `tsmNone`.
+  - `tsmExtended`: a click selects one row, Ctrl + click toggles a row, Shift + click selects a range, and a drag selects the rows it passes (it scrolls when held above or below the rows). Shift with Up / Down / Page Up / Page Down / Home / End extends the range, Ctrl with them moves the current row only, Ctrl+Space toggles it and Ctrl+A selects all.
+    - `IsRowSelected(Row)`, `SelectedCount`, `SelectedIndexes` (display rows), `SelectedRows` (source rows), `SelectRange(From, To, Keep)`, `SelectAll` and `ClearSelection`.
+    - `SelectedIndex` is the row picked last; writing it selects this row only. `OnSelectionChanged` fires once per change of the set.
+    - The selection follows its rows through a sort, `AddRow` and `DeleteRow`. In `VirtualMode` it stays at its indices. It is kept as ranges, so all of 1,000,000 rows cost nothing.
   - `SelectedIndex` is the selected row in display order and `SelectedRow` is the same row as a source index. `OnSelectionChanged` reports changes.
   - The selected row gets the accent pill.
   - Keys:
@@ -729,6 +733,11 @@ DBTable.DataSource := DataSource1;   // DataSource1.DataSet := FDMemTable1
 - **Current record:** the selected row is the current record, as in `TDBGrid`.
   - A click and the arrow / Page / Home / End keys move the dataset cursor (`MoveBy`, `First`, `Last`). Moving the cursor in code moves the selection.
   - The mouse wheel moves the cursor by one row per notch. The scroll bar moves through the records.
+- **Several records:** with `SelectionMode = tsmExtended` the table selects records as `dgMultiSelect` of `TDBGrid` does, with the mouse and keys of `TCWSFMXTableView`.
+  - `SelectedBookmarks` gives the selected records (`for B in DBTable.SelectedBookmarks do begin DataSet.Bookmark := B; ... end`), `SelectedCount` their number. `IsRowSelected` knows the rows in view only.
+  - The current record is marked apart from the selection. Moving the cursor in code, with the wheel or with the scroll bar leaves the selection alone.
+  - The selection survives a sort; deleted records leave it. Closing the dataset clears it.
+  - A range or `SelectAll` reads the bookmark of every record in it; `AfterScroll` fires once for a range and not for `SelectAll`. A range needs a dataset that knows `RecNo`.
 - **Reading records:** only the records in view are read. The data link buffers as many records as the body shows (`BufferCount`).
 - **Row count:** the scroll range comes from `RecordCount`. A dataset that does not know its size (-1) scrolls through the buffer only.
 - **Columns:** without persistent columns the table shows every visible field.

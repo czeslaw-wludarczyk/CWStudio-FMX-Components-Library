@@ -6539,7 +6539,8 @@ object MainForm: TMainForm
               'TCWSFMXTableView: the WinUI 3 TableView. Click a header to sort ' +
               '(ID cannot be sorted, Value sorts largest first, the third click' +
               ' restores the source order), drag the right edge of a header to ' +
-              'resize a column.'
+              'resize a column. Extended selects several rows: Ctrl, Shift, a d' +
+              'rag, Ctrl+A.'
           end
           object TableBasicTitle: TLabel
             Tag = 102
@@ -6611,6 +6612,69 @@ object MainForm: TMainForm
                 '6;Item 6;Gamma;25'
                 '7;Item 7;Alpha;60'
                 '8;Item 8;Beta;45')
+            end
+            object TableModeCombo: TCWSFMXComboBox
+              OnChange = TableModeComboChange
+              Anchors = [akLeft, akBottom]
+              Position.X = 16.000000000000000000
+              Position.Y = 312.000000000000000000
+              Size.Width = 104.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 0
+              Items.Strings = (
+                'None'
+                'Single'
+                'Extended')
+              ItemIndex = 1
+            end
+            object TableSelectAllButton: TCWSFMXButton
+              Text = 'Select all'
+              AutoSize = False
+              OnClick = TableSelectAllClick
+              Anchors = [akLeft, akBottom]
+              Position.X = 126.000000000000000000
+              Position.Y = 312.000000000000000000
+              Size.Width = 92.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 1
+            end
+            object TableSelectRangeButton: TCWSFMXButton
+              Text = 'Rows 2-4'
+              AutoSize = False
+              OnClick = TableSelectRangeClick
+              Anchors = [akLeft, akBottom]
+              Position.X = 224.000000000000000000
+              Position.Y = 312.000000000000000000
+              Size.Width = 92.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 2
+            end
+            object TableClearSelButton: TCWSFMXButton
+              Text = 'Clear'
+              AutoSize = False
+              OnClick = TableClearSelClick
+              Anchors = [akLeft, akBottom]
+              Position.X = 322.000000000000000000
+              Position.Y = 312.000000000000000000
+              Size.Width = 64.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 3
+            end
+            object TableDeleteSelButton: TCWSFMXButton
+              Text = 'Delete rows'
+              AutoSize = False
+              OnClick = TableDeleteSelClick
+              Anchors = [akLeft, akBottom]
+              Position.X = 392.000000000000000000
+              Position.Y = 312.000000000000000000
+              Size.Width = 104.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 4
             end
             object TableAltCheck: TCWSFMXCheckBox
               Text = 'Alternating rows'
@@ -6770,7 +6834,8 @@ object MainForm: TMainForm
             Text = 
               'TCWSFMXDBTableView: the TableView bound to a TDataSource, like T' +
               'DBGrid. 1,000 records of a TFDMemTable; the selected row is the ' +
-              'current record, a header click sorts with IndexFieldNames.'
+              'current record, a header click sorts with IndexFieldNames. Exten' +
+              'ded selects several records, kept as bookmarks.'
           end
           object DBTableTitle: TLabel
             Tag = 102
@@ -6790,7 +6855,7 @@ object MainForm: TMainForm
             Position.X = 24.000000000000000000
             Position.Y = 156.000000000000000000
             Size.Width = 731.000000000000000000
-            Size.Height = 352.000000000000000000
+            Size.Height = 384.000000000000000000
             Size.PlatformDefault = False
             Stroke.Color = x19000000
             XRadius = 8.000000000000000000
@@ -6799,13 +6864,61 @@ object MainForm: TMainForm
               Columns = <>
               AlternatingRows = True
               EmptyText = 'The dataset is closed'
+              OnSelectionChanged = DBTableSelectionChanged
               OnCellValueChanged = DBTableCellValueChanged
               Position.X = 16.000000000000000000
               Position.Y = 16.000000000000000000
               Size.Width = 480.000000000000000000
-              Size.Height = 320.000000000000000000
+              Size.Height = 308.000000000000000000
               Size.PlatformDefault = False
               DataSource = DemoDataSource
+            end
+            object DBTableModeCombo: TCWSFMXComboBox
+              OnChange = DBTableModeComboChange
+              Position.X = 16.000000000000000000
+              Position.Y = 336.000000000000000000
+              Size.Width = 104.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 0
+              Items.Strings = (
+                'None'
+                'Single'
+                'Extended')
+              ItemIndex = 1
+            end
+            object DBTableSelectAllButton: TCWSFMXButton
+              Text = 'Select all'
+              AutoSize = False
+              OnClick = DBTableSelectAllClick
+              Position.X = 126.000000000000000000
+              Position.Y = 336.000000000000000000
+              Size.Width = 92.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 1
+            end
+            object DBTableClearSelButton: TCWSFMXButton
+              Text = 'Clear'
+              AutoSize = False
+              OnClick = DBTableClearSelClick
+              Position.X = 224.000000000000000000
+              Position.Y = 336.000000000000000000
+              Size.Width = 64.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 2
+            end
+            object DBTableSumButton: TCWSFMXButton
+              Text = 'Sum of selected'
+              AutoSize = False
+              OnClick = DBTableSumClick
+              Position.X = 294.000000000000000000
+              Position.Y = 336.000000000000000000
+              Size.Width = 136.000000000000000000
+              Size.Height = 32.000000000000000000
+              Size.PlatformDefault = False
+              TabOrder = 3
             end
             object DBTablePriorButton: TCWSFMXButton
               Text = 'Prior record'
