@@ -396,6 +396,9 @@ type
     property ListView: TCWSFMXListView read FOwner;
   published
     property Preset: TCWSFMXListPreset read FPreset write SetPreset default lpText;
+    /// <summary>Height of an item. Elements as high as the item follow a new
+    /// height; when all the others are centered in the item (the icon of
+    /// lpIconText), they stay centered.</summary>
     property ItemHeight: Integer read FItemHeight write SetItemHeight default WinUIListItemHeight;
     property PaddingLeft: Integer read FPaddingLeft write SetPaddingLeft default WinUIListItemPaddingLeft;
     property PaddingRight: Integer read FPaddingRight write SetPaddingRight default WinUIListItemPaddingRight;
@@ -428,6 +431,14 @@ type
   /// only: a thread that has loaded items calls InvalidateItems through
   /// TThread.Queue.</summary>
   TCWSFMXListView = class(TControl, ICWSFMXPaletteClient, ICWSFMXScrollBarHost)
+  private type
+    { Where the capitals lie in a line of text, from the top of the line. }
+    TCapitals = record
+      Measured: Boolean;
+      Line: Single;       // height of the line, 0 when there is no outline
+      Top: Single;
+      Baseline: Single;
+    end;
   private
     FItems: TCWSFMXListItems;
     FTemplate: TCWSFMXListTemplate;
@@ -446,6 +457,8 @@ type
     FPaletteValid: Boolean;
     FLayout: TTextLayout;
     FLayoutCanvas: TClass;
+    { The capitals of each text style, measured once per FLayout. }
+    FCapitals: array[TCWSFMXTextBlockStyle] of TCapitals;
     { State }
     FScrollY: Double;     // a Single is too coarse for a million items
     FCurrentIndex: Integer;
@@ -535,6 +548,7 @@ type
     procedure MoveTo(const APosition: Double);
     procedure ClampScroll;
     procedure EnsureTextLayout(const ACanvas: TCanvas);
+    function Capitals(const ACanvas: TCanvas; const AStyle: TCWSFMXTextBlockStyle): TCapitals;
     function UpdateHover: Boolean;
     function ClearHover: Boolean;
     function ItemFill(const AIndex: Integer; const AStates: TCWSFMXListItemStates): TAlphaColor;
@@ -760,7 +774,8 @@ type
 implementation
 
 uses
-  System.SysUtils, System.Math, System.UIConsts, FMX.Forms, CWSFMX.WinUI.TableView, CWSFMX.WinUI.Animator;
+  System.SysUtils, System.Math, System.Math.Vectors, System.UIConsts, FMX.Forms, CWSFMX.WinUI.TableView, CWSFMX.WinUI.Animator
+  {$IFDEF MSWINDOWS}, FMX.Canvas.D2D{$ENDIF};
 
 type
   /// <summary>Tells a queued picture fetch whether its list still exists.</summary>
@@ -1655,12 +1670,45 @@ begin
 end;
 
 procedure TCWSFMXListTemplate.SetItemHeight(const Value: Integer);
-begin
-  if FItemHeight <> Max(1, Value) then
+const
+  Eps = 0.01;
+var
+  I, Old: Integer;
+  E: TCWSFMXListElement;
+  Recenter: Boolean;
+
+  function IsFull: Boolean;
   begin
-    FItemHeight := Max(1, Value);
-    Changed(False);
+    Result := SameValue(E.FTop, 0, Eps) and SameValue(E.FHeight, Old, Eps);
   end;
+
+begin
+  if FItemHeight = Max(1, Value) then
+    Exit;
+  Old := FItemHeight;
+  FItemHeight := Max(1, Value);
+  // While loading the bounds of the elements come from the stream.
+  if (FOwner = nil) or not (csLoading in FOwner.ComponentState) then
+  begin
+    { A layout with other elements (two lines of text beside a picture) stays
+      as it was designed: its parts would move apart. }
+    Recenter := True;
+    for I := 0 to FElements.Count - 1 do
+    begin
+      E := FElements[I];
+      if not IsFull and not SameValue(E.FTop * 2 + E.FHeight, Old, Eps) then
+        Recenter := False;
+    end;
+    for I := 0 to FElements.Count - 1 do
+    begin
+      E := FElements[I];
+      if IsFull then
+        E.FHeight := FItemHeight
+      else if Recenter then
+        E.FTop := (FItemHeight - E.FHeight) / 2;
+    end;
+  end;
+  Changed(False);
 end;
 
 procedure TCWSFMXListTemplate.SetPaddingLeft(const Value: Integer);
@@ -2618,6 +2666,67 @@ begin
   FreeAndNil(FLayout);
   FLayoutCanvas := ACanvas.ClassType;
   FLayout := TTextLayoutManager.TextLayoutByCanvas(ACanvas.ClassType).Create(ACanvas);
+  FillChar(FCapitals, SizeOf(FCapitals), 0);
+end;
+
+function TCWSFMXListView.Capitals(const ACanvas: TCanvas; const AStyle: TCWSFMXTextBlockStyle): TCapitals;
+var
+  Layout: TTextLayout;
+  Path: TPathData;
+  Ink: TRectF;
+  Size: Single;
+  Weight: TFontWeight;
+begin
+  if not FCapitals[AStyle].Measured then
+  begin
+    FCapitals[AStyle].Measured := True;
+    {$IFDEF MSWINDOWS}
+    { GDI+ moves the glyphs off their outline to fit pixels; there the
+      centered line is right and Line stays 0. }
+    if not (ACanvas is TCustomCanvasD2D) then
+      Exit(FCapitals[AStyle]);
+    {$ENDIF}
+    WinUITextBlockStyleFont(AStyle, Size, Weight);
+    Path := nil;
+    Layout := TTextLayoutManager.TextLayoutByCanvas(ACanvas.ClassType).Create(ACanvas);
+    try
+      Path := TPathData.Create;
+      Layout.BeginUpdate;
+      Layout.MaxSize := TPointF.Create(10000, 10000);
+      Layout.WordWrap := False;
+      Layout.Font.Family := WinUIFontFamilyForSize(Size);
+      Layout.Font.Size := Size;
+      Layout.Font.StyleExt := TFontStyleExt.Create(Weight, TFontSlant.Regular, TFontStretch.Regular, []);
+      Layout.Text := 'H';
+      Layout.EndUpdate;
+      // FMX has no font metrics; the outline of "H" gives the cap height and the baseline.
+      Layout.ConvertToPath(Path);
+      Ink := Path.GetBounds;
+      if not Ink.IsEmpty then
+      begin
+        FCapitals[AStyle].Line := Layout.TextHeight;
+        FCapitals[AStyle].Top := Ink.Top;
+        FCapitals[AStyle].Baseline := Ink.Bottom;
+      end;
+    finally
+      Path.Free;
+      Layout.Free;
+    end;
+  end;
+  Result := FCapitals[AStyle];
+end;
+
+/// <summary>Y on the nearest device pixel of ACanvas (any scaling).</summary>
+function SnapToPixelY(const ACanvas: TCanvas; const Y: Single): Single;
+var
+  M: TMatrix;
+  Factor: Single;
+begin
+  M := ACanvas.Matrix;
+  Factor := M.m22 * ACanvas.Scale;
+  if (Factor <= 0) or not SameValue(M.m12, 0, 0.001) or not SameValue(M.m21, 0, 0.001) then
+    Exit(Round(Y));
+  Result := (Floor(Y * Factor + M.m32 * ACanvas.Scale + 0.5) - M.m32 * ACanvas.Scale) / Factor;
 end;
 
 function TCWSFMXListView.ItemStates(const AIndex: Integer): TCWSFMXListItemStates;
@@ -2801,6 +2910,7 @@ var
   Size: Single;
   Weight: TFontWeight;
   Top, Left, W, H: Single;
+  Caps: TCapitals;
 begin
   if (AText = '') or (ARect.Width <= 0) or (ARect.Height <= 0) or (TAlphaColorRec(AColor).A = 0) then
     Exit;
@@ -2835,7 +2945,18 @@ begin
     layout starts on a pixel, so the text is aligned by hand. }
   H := FLayout.TextHeight;
   case AElement.VertAlign of
-    TTextAlign.Center: Top := ARect.Top + Round((ARect.Height - H) / 2);
+    TTextAlign.Center:
+      begin
+        Top := ARect.Top + Round((ARect.Height - H) / 2);
+        { One line: the capitals and digits are centered, not the line, which
+          has more room above them than below. The baseline goes on a device
+          pixel, where the text renderer puts it anyway. Text with line breaks
+          or a taller fallback font keeps its line centered. }
+        Caps := Capitals(ACanvas, AElement.TextStyle);
+        if not AElement.WordWrap and (Caps.Line > 0) and SameValue(H, Caps.Line, 0.01) then
+          Top := SnapToPixelY(ACanvas, ARect.Top + (ARect.Height + Caps.Baseline - Caps.Top) / 2) -
+            Caps.Baseline;
+      end;
     TTextAlign.Trailing: Top := ARect.Top + Round(ARect.Height - H);
   else
     Top := ARect.Top;
