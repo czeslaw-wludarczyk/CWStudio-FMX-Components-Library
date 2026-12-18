@@ -5999,6 +5999,11 @@ begin
     FPointerFocus := False;
     FHeaderDblClick := False;
   end;
+  { AutoCapture takes the pointer for every button, and FMX sends no release
+    for a right click that opened the PopupMenu: the next click in the window
+    would come here instead of its own control. }
+  if Button <> TMouseButton.mbLeft then
+    ReleaseCapture;
   { An OnMouseDown or OnDblClick handler showed a modal window (an edit
     dialog) or moved the focus away: the release of this press went to the
     other window. Nothing starts, or a resize would follow the pointer with

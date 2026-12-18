@@ -3665,6 +3665,11 @@ begin
   finally
     FPointerFocus := False;
   end;
+  { AutoCapture takes the pointer for every button, and FMX sends no release
+    for a right click that opened the PopupMenu: the next click in the window
+    would come here instead of its own control. }
+  if Button <> TMouseButton.mbLeft then
+    ReleaseCapture;
   if (Button <> TMouseButton.mbLeft) or not AbsoluteEnabled then
     Exit;
   FWheelActive := False;

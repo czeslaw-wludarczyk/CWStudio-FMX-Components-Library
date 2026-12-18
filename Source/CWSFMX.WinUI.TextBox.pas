@@ -364,6 +364,7 @@ type
     procedure DoMouseEnter; override;
     procedure DoMouseLeave; override;
   public
+    function ShowContextMenu(const ScreenPosition: TPointF): Boolean; override;
     property Box: TCWSFMXCustomTextBox read FBox;
   end;
 
@@ -850,6 +851,15 @@ begin
   inherited;
   if FBox <> nil then
     FBox.EditFocusChanged(True);
+end;
+
+function TCWSFMXTextBoxEdit.ShowContextMenu(const ScreenPosition: TPointF): Boolean;
+begin
+  Result := inherited;
+  { FMX sends no release for the right click that opened the menu: the pointer
+    stays captured and the next click in the window would come here. }
+  if Result and (Root <> nil) then
+    Root.SetCaptured(nil);
 end;
 
 procedure TCWSFMXTextBoxEdit.DoExit;
