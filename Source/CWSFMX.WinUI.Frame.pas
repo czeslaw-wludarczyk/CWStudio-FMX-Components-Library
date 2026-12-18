@@ -363,7 +363,12 @@ end;
 
 function TCWSFMXPage.GetPalette: TCWSFMXPalette;
 begin
-  Result := TCWSFMXPalette.ForMode(ResolveDarkMode(FPreviewTheme));
+  { Menus and dialogs of the page stay children of the page form: they get the
+    palette of the form that shows the page. }
+  if FFrame <> nil then
+    Result := FindPalette(FFrame)
+  else
+    Result := TCWSFMXPalette.ForMode(ResolveDarkMode(FPreviewTheme));
 end;
 
 procedure TCWSFMXPage.SetPreviewTheme(const Value: TCWSFMXTheme);

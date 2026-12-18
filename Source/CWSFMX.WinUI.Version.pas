@@ -32,7 +32,7 @@ interface
 const
   CWSFMXVersionMajor = 1;
   CWSFMXVersionMinor = 0;
-  CWSFMXVersionRelease = 23;
+  CWSFMXVersionRelease = 24;
   CWSFMXVersionBuild = 0;
 
   { Major.Minor.Release }
