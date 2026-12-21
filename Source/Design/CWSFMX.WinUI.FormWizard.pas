@@ -379,7 +379,7 @@ const
     #13#10 +
     'initialization'#13#10 +
     '  // The frame finds the page by its class name (NavigationView PageClass).'#13#10 +
-    '  RegisterClass(T%1:s);'#13#10 +
+    '  System.Classes.RegisterClass(T%1:s);'#13#10 +
     #13#10 +
     'end.'#13#10;
 
