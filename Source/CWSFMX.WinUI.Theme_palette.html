@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CWStudio FMX WinUI - Theme Palette (CWSFMX.WinUI.Theme.pas)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f5f5f5;
+    color: #242424;
+    transition: background 0.2s, color 0.2s;
+  }
+  body.dark {
+    background: #1f1f1f;
+    color: #f5f5f5;
+  }
+
+  header {
+    background: #0f6cbd;
+    color: #fff;
+    padding: 18px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  header h1 {
+    margin: 0 0 8px 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .stats {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+  .controls {
+    margin-top: 12px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .controls input[type="search"] {
+    flex: 1 1 240px;
+    min-width: 200px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    background: rgba(255,255,255,0.95);
+    color: #242424;
+  }
+  .controls button {
+    padding: 8px 14px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .controls button:hover {
+    background: rgba(255,255,255,0.25);
+  }
+  .controls button.active {
+    background: #fff;
+    color: #0f6cbd;
+  }
+  .controls .mode-label {
+    font-size: 13px;
+    opacity: 0.9;
+  }
+
+  main {
+    padding: 20px 24px 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .supergroup {
+    margin-bottom: 32px;
+  }
+  .sg-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 8px 0 14px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #0f6cbd;
+  }
+  body.dark .sg-title {
+    border-bottom-color: #479ef5;
+  }
+
+  .category {
+    margin-bottom: 22px;
+  }
+  .cat-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 14px 0 8px;
+    color: #424242;
+  }
+  body.dark .cat-title {
+    color: #c8c8c8;
+  }
+  .count {
+    color: #757575;
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  .token-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 8px;
+  }
+  .token {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  body.dark .token {
+    background: #292929;
+    border-color: #3d3d3d;
+  }
+  .token-name {
+    font-family: 'Consolas', 'Cascadia Code', monospace;
+    font-size: 12px;
+    color: #0f548c;
+    word-break: break-all;
+    cursor: pointer;
+    user-select: all;
+  }
+  body.dark .token-name {
+    color: #62abf5;
+  }
+  .token-name:hover {
+    text-decoration: underline;
+  }
+
+  .swatches {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .swatch {
+    height: 44px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-family: 'Consolas', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid rgba(0,0,0,0.08);
+    transition: transform 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+  .swatch:hover {
+    transform: scale(1.02);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .swatch::before {
+    content: attr(data-label);
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 9px;
+    opacity: 0.6;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .swatches .swatch:nth-child(1)::before { content: "Light"; }
+  .swatches .swatch:nth-child(2)::before { content: "Dark"; }
+  .swatch-missing {
+    background: repeating-linear-gradient(45deg, #eee, #eee 4px, #f5f5f5 4px, #f5f5f5 8px);
+    color: #999;
+    font-style: italic;
+  }
+  .alpha {
+    font-size: 9px;
+    opacity: 0.7;
+    margin-left: 2px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #242424;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 200;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden { display: none !important; }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    color: #757575;
+  }
+
+  .controls input[type="color"] { width: 38px; height: 32px; padding: 0; border: 1px solid rgba(255,255,255,0.4); border-radius: 6px; background: transparent; cursor: pointer; }
+  .controls .accent-hex { font-family: Consolas, monospace; font-size: 12px; opacity: 0.9; min-width: 62px; }
+  .swatch { height: 52px; padding-bottom: 9px; }
+  .swatch::before { content: attr(data-label) !important; }
+  .swatches.one { grid-template-columns: 1fr; }
+  .chk { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-top: 1px solid rgba(128,128,128,0.35);
+    background-image: linear-gradient(var(--c), var(--c)), conic-gradient(#bdbdbd 25%, #fff 0 50%, #bdbdbd 0 75%, #fff 0);
+    background-size: auto, 8px 8px; }
+  .badge { display: inline-block; margin-left: 6px; padding: 0 5px; font-family: 'Segoe UI', sans-serif; font-size: 9px; line-height: 14px;
+    border-radius: 7px; background: #0f6cbd; color: #fff; text-transform: uppercase; letter-spacing: 0.4px; vertical-align: middle; cursor: default; }
+  body.dark .badge { background: #479ef5; color: #000; }
+  .sg-note { font-size: 12px; color: #757575; margin: -6px 0 10px; }
+  body.dark .sg-note { color: #a0a0a0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CWStudio FMX WinUI - Theme Palette (CWSFMX.WinUI.Theme.pas)</h1>
+  <div class="stats" id="stats"></div>
+  <div class="controls">
+    <input type="search" id="filter" placeholder="Filter by token name (e.g. TextFill, Stroke, Button.Hover)...">
+    <span class="mode-label">Accent:</span>
+    <input type="color" id="accent" value="#0078d4" title="Accent color (recomputes the shades with FromColor)">
+    <span class="accent-hex" id="accent-hex">#0078D4</span>
+    <button id="btn-accent-reset" title="Default Windows 11 blue #0078D4 with its system shades">System default</button>
+    <span class="mode-label">Page background:</span>
+    <button id="btn-light" class="active">Light</button>
+    <button id="btn-dark">Dark</button>
+    <span class="mode-label">Copy as:</span>
+    <button data-fmt="delphi" class="fmt active" title="Delphi TAlphaColor $AARRGGBB">Delphi $AARRGGBB</button>
+    <button data-fmt="css" class="fmt" title="CSS #RRGGBBAA">CSS #RRGGBBAA</button>
+    <button data-fmt="rgba" class="fmt" title="CSS rgba()">CSS rgba()</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<div class="toast" id="toast">Copied</div>
+
+<footer>
+  Each swatch shows the color composited over the real theme background (Light #F3F3F3, Dark #202020); the strip at the bottom shows the raw color over a checkerboard, so translucency is visible. Click a swatch to copy its value in the selected format, right-click always copies the Delphi TAlphaColor ($AARRGGBB, alpha first). Click a token name to copy it. Tokens marked "accent" follow the accent color above.
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  var DATA = {"accentDefault":{"Base":"0078D4","Dark1":"0067C0","Dark2":"003E92","Dark3":"001A68","Light1":"0091F8","Light2":"4CC2FF","Light3":"99EBFF"},"groups":[{"sg":"Window / Title bar","cats":[{"name":"Window and title bar","tokens":[["WindowBackground",{"c":"FFF3F3F3"},{"c":"FF202020"}],["TitleBarBackground",{"c":"FFF3F3F3"},{"c":"FF202020"}],["TitleBarInactiveBackground",{"c":"FFF3F3F3"},{"c":"FF202020"}],["TitleText",{"c":"E4000000"},{"c":"FFFFFFFF"}],["TitleTextInactive",{"c":"5C000000"},{"c":"5DFFFFFF"}]]}]},{"sg":"Caption buttons","cats":[{"name":"Button","tokens":[["Button.NormalBackground",{"c":"00000000"},{"c":"00000000"}],["Button.NormalForeground",{"c":"E4000000"},{"c":"FFFFFFFF"}],["Button.HoverBackground",{"c":"09000000"},{"c":"0FFFFFFF"}],["Button.HoverForeground",{"c":"E4000000"},{"c":"FFFFFFFF"}],["Button.PressedBackground",{"c":"06000000"},{"c":"0AFFFFFF"}],["Button.PressedForeground",{"c":"9E000000"},{"c":"C5FFFFFF"}],["Button.DisabledForeground",{"c":"5C000000"},{"c":"5DFFFFFF"}],["Button.InactiveForeground",{"c":"5C000000"},{"c":"5DFFFFFF"}]]},{"name":"CloseButton","tokens":[["CloseButton.NormalBackground",{"c":"00000000"},{"c":"00000000"}],["CloseButton.NormalForeground",{"c":"E4000000"},{"c":"FFFFFFFF"}],["CloseButton.HoverBackground",{"c":"FFC42B1C"},{"c":"FFC42B1C"}],["CloseButton.HoverForeground",{"c":"FFFFFFFF"},{"c":"FFFFFFFF"}],["CloseButton.PressedBackground",{"c":"E6C42B1C"},{"c":"E6C42B1C"}],["CloseButton.PressedForeground",{"c":"B3FFFFFF"},{"c":"B3FFFFFF"}],["CloseButton.DisabledForeground",{"c":"5C000000"},{"c":"5DFFFFFF"}],["CloseButton.InactiveForeground",{"c":"5C000000"},{"c":"5DFFFFFF"}]]}]},{"sg":"Text","cats":[{"name":"Text fill","tokens":[["TextFillPrimary",{"c":"E4000000"},{"c":"FFFFFFFF"}],["TextFillSecondary",{"c":"9E000000"},{"c":"C5FFFFFF"}],["TextFillTertiary",{"c":"72000000"},{"c":"87FFFFFF"}],["TextFillDisabled",{"c":"5C000000"},{"c":"5DFFFFFF"}],["TextFillInverse",{"c":"FFFFFFFF"},{"c":"E4000000"}]]},{"name":"Accent text","tokens":[["AccentTextFillPrimary",{"a":"Dark2"},{"a":"Light3"}],["AccentTextFillSecondary",{"a":"Dark3"},{"a":"Light3"}],["AccentTextFillTertiary",{"a":"Dark1"},{"a":"Light2"}],["AccentTextFillDisabled",{"c":"5C000000"},{"c":"5DFFFFFF"}]]},{"name":"Text on accent","tokens":[["TextOnAccentFillSelectedText",{"c":"FFFFFFFF"},{"c":"FFFFFFFF"}],["TextOnAccentFillPrimary",{"c":"FFFFFFFF"},{"c":"FF000000"}],["TextOnAccentFillSecondary",{"c":"B3FFFFFF"},{"c":"80000000"}],["TextOnAccentFillDisabled",{"c":"FFFFFFFF"},{"c":"87FFFFFF"}]]}]},{"sg":"Control fills","cats":[{"name":"Control fills","tokens":[["ControlFillDefault",{"c":"B3FFFFFF"},{"c":"0FFFFFFF"}],["ControlFillSecondary",{"c":"80F9F9F9"},{"c":"15FFFFFF"}],["ControlFillTertiary",{"c":"4DF9F9F9"},{"c":"08FFFFFF"}],["ControlFillQuarternary",{"c":"C2F3F3F3"},{"c":"0FFFFFFF"}],["ControlFillDisabled",{"c":"4DF9F9F9"},{"c":"0BFFFFFF"}],["ControlFillTransparent",{"c":"00FFFFFF"},{"c":"00FFFFFF"}],["ControlFillInputActive",{"c":"FFFFFFFF"},{"c":"B31E1E1E"}]]},{"name":"Control strong / solid fills","tokens":[["ControlStrongFillDefault",{"c":"72000000"},{"c":"8BFFFFFF"}],["ControlStrongFillDisabled",{"c":"51000000"},{"c":"3FFFFFFF"}],["ControlSolidFillDefault",{"c":"FFFFFFFF"},{"c":"FF454545"}]]},{"name":"Subtle fills","tokens":[["SubtleFillTransparent",{"c":"00FFFFFF"},{"c":"00FFFFFF"}],["SubtleFillSecondary",{"c":"09000000"},{"c":"0FFFFFFF"}],["SubtleFillTertiary",{"c":"06000000"},{"c":"0AFFFFFF"}],["SubtleFillDisabled",{"c":"00FFFFFF"},{"c":"00FFFFFF"}]]},{"name":"Control alt fills","tokens":[["ControlAltFillTransparent",{"c":"00FFFFFF"},{"c":"00FFFFFF"}],["ControlAltFillSecondary",{"c":"06000000"},{"c":"19000000"}],["ControlAltFillTertiary",{"c":"0F000000"},{"c":"0BFFFFFF"}],["ControlAltFillQuarternary",{"c":"18000000"},{"c":"12FFFFFF"}],["ControlAltFillDisabled",{"c":"00FFFFFF"},{"c":"00FFFFFF"}]]},{"name":"Control on image fills","tokens":[["ControlOnImageFillDefault",{"c":"C9FFFFFF"},{"c":"B31C1C1C"}],["ControlOnImageFillSecondary",{"c":"FFF3F3F3"},{"c":"FF1A1A1A"}],["ControlOnImageFillTertiary",{"c":"FFEBEBEB"},{"c":"FF131313"}],["ControlOnImageFillDisabled",{"c":"00FFFFFF"},{"c":"FF1E1E1E"}]]},{"name":"Accent fills","tokens":[["AccentFillDefault",{"a":"Dark1"},{"a":"Light2"}],["AccentFillSecondary",{"a":"Dark1","o":0.9},{"a":"Light2","o":0.9}],["AccentFillTertiary",{"a":"Dark1","o":0.8},{"a":"Light2","o":0.8}],["AccentFillDisabled",{"c":"37000000"},{"c":"28FFFFFF"}],["IconAccentFill",{"a":"Dark1"},{"a":"Light2"}]]}]},{"sg":"Strokes","cats":[{"name":"Control strokes","tokens":[["ControlStrokeDefault",{"c":"0F000000"},{"c":"12FFFFFF"}],["ControlStrokeSecondary",{"c":"29000000"},{"c":"18FFFFFF"}],["ControlStrokeForStrongFillWhenOnImage",{"c":"59FFFFFF"},{"c":"6B000000"}],["ControlStrongStrokeDefault",{"c":"72000000"},{"c":"8BFFFFFF"}],["ControlStrongStrokeDisabled",{"c":"37000000"},{"c":"28FFFFFF"}]]},{"name":"Control strokes on accent","tokens":[["ControlStrokeOnAccentDefault",{"c":"14FFFFFF"},{"c":"14FFFFFF"}],["ControlStrokeOnAccentSecondary",{"c":"66000000"},{"c":"23000000"}],["ControlStrokeOnAccentTertiary",{"c":"37000000"},{"c":"37000000"}],["ControlStrokeOnAccentDisabled",{"c":"0F000000"},{"c":"33000000"}]]},{"name":"Card strokes","tokens":[["CardStrokeDefault",{"c":"0F000000"},{"c":"19000000"}],["CardStrokeDefaultSolid",{"c":"FFEBEBEB"},{"c":"FF1C1C1C"}]]},{"name":"Surface / divider strokes","tokens":[["SurfaceStrokeDefault",{"c":"66757575"},{"c":"66757575"}],["SurfaceStrokeFlyout",{"c":"0F000000"},{"c":"33000000"}],["SurfaceStrokeInverse",{"c":"15FFFFFF"},{"c":"0F000000"}],["DividerStrokeDefault",{"c":"0F000000"},{"c":"15FFFFFF"}]]},{"name":"Focus strokes","tokens":[["FocusStrokeOuter",{"c":"E4000000"},{"c":"FFFFFFFF"}],["FocusStrokeInner",{"c":"B3FFFFFF"},{"c":"B3000000"}]]}]},{"sg":"Backgrounds / Layers","cats":[{"name":"Card / smoke","tokens":[["CardBackgroundFillDefault",{"c":"B3FFFFFF"},{"c":"0DFFFFFF"}],["CardBackgroundFillSecondary",{"c":"80F6F6F6"},{"c":"08FFFFFF"}],["CardBackgroundFillTertiary",{"c":"FFFFFFFF"},{"c":"12FFFFFF"}],["SmokeFillDefault",{"c":"4D000000"},{"c":"4D000000"}]]},{"name":"Layers","tokens":[["LayerFillDefault",{"c":"80FFFFFF"},{"c":"4C3A3A3A"}],["LayerFillAlt",{"c":"FFFFFFFF"},{"c":"0DFFFFFF"}],["LayerOnAcrylicFillDefault",{"c":"40FFFFFF"},{"c":"09FFFFFF"}],["LayerOnAccentAcrylicFillDefault",{"c":"40FFFFFF"},{"c":"09FFFFFF"}],["LayerOnMicaBaseAltFillDefault",{"c":"B3FFFFFF"},{"c":"733A3A3A"}],["LayerOnMicaBaseAltFillSecondary",{"c":"0A000000"},{"c":"0FFFFFFF"}],["LayerOnMicaBaseAltFillTertiary",{"c":"FFF9F9F9"},{"c":"FF2C2C2C"}],["LayerOnMicaBaseAltFillTransparent",{"c":"00000000"},{"c":"00FFFFFF"}]]},{"name":"Solid / acrylic backgrounds","tokens":[["SolidBackgroundFillBase",{"c":"FFF3F3F3"},{"c":"FF202020"}],["SolidBackgroundFillSecondary",{"c":"FFEEEEEE"},{"c":"FF1C1C1C"}],["SolidBackgroundFillTertiary",{"c":"FFF9F9F9"},{"c":"FF282828"}],["SolidBackgroundFillQuarternary",{"c":"FFFFFFFF"},{"c":"FF2C2C2C"}],["SolidBackgroundFillQuinary",{"c":"FFFDFDFD"},{"c":"FF333333"}],["SolidBackgroundFillSenary",{"c":"FFFFFFFF"},{"c":"FF373737"}],["SolidBackgroundFillTransparent",{"c":"00F3F3F3"},{"c":"00202020"}],["SolidBackgroundFillBaseAlt",{"c":"FFDADADA"},{"c":"FF0A0A0A"}],["AcrylicBackgroundFillDefaultFallback",{"c":"FFF9F9F9"},{"c":"FF2C2C2C"}]]}]},{"sg":"System (status) fills","cats":[{"name":"Status fills","tokens":[["SystemFillAttention",{"a":"Dark1"},{"a":"Light2"}],["SystemFillSuccess",{"c":"FF0F7B0F"},{"c":"FF6CCB5F"}],["SystemFillCaution",{"c":"FF9D5D00"},{"c":"FFFCE100"}],["SystemFillCritical",{"c":"FFC42B1C"},{"c":"FFFF99A4"}],["SystemFillNeutral",{"c":"72000000"},{"c":"8BFFFFFF"}],["SystemFillSolidNeutral",{"c":"FF8A8A8A"},{"c":"FF9D9D9D"}]]},{"name":"Status backgrounds","tokens":[["SystemFillAttentionBackground",{"c":"80F6F6F6"},{"c":"08FFFFFF"}],["SystemFillSuccessBackground",{"c":"FFDFF6DD"},{"c":"FF393D1B"}],["SystemFillCautionBackground",{"c":"FFFFF4CE"},{"c":"FF433519"}],["SystemFillCriticalBackground",{"c":"FFFDE7E9"},{"c":"FF442726"}],["SystemFillNeutralBackground",{"c":"06000000"},{"c":"08FFFFFF"}],["SystemFillSolidAttentionBackground",{"c":"FFF7F7F7"},{"c":"FF2E2E2E"}],["SystemFillSolidNeutralBackground",{"c":"FFF3F3F3"},{"c":"FF2E2E2E"}]]}]}]};
+  var BG = { Light: [0xF3, 0xF3, 0xF3], Dark: [0x20, 0x20, 0x20] };
+  var SHADES = ['Light3', 'Light2', 'Light1', 'Base', 'Dark1', 'Dark2', 'Dark3'];
+  var DEFAULT_ACCENT_HEX = '#0078d4';
+
+  function hex2(n) { return (n < 16 ? '0' : '') + n.toString(16).toUpperCase(); }
+  function parseRGB(h6) { return [parseInt(h6.substr(0, 2), 16), parseInt(h6.substr(2, 2), 16), parseInt(h6.substr(4, 2), 16)]; }
+
+  // accent shades (mirrors TCWSFMXAccentColors.Default / FromColor)
+  function defaultAccent() {
+    var r = {};
+    SHADES.forEach(function (k) { r[k] = parseRGB(DATA.accentDefault[k]); });
+    return r;
+  }
+  function fromColor(rgb) {
+    function toward(target, amount) {
+      var a = Math.round(Math.fround(amount) * 255); // WithOpacity(target, amount), target alpha 255
+      return [0, 1, 2].map(function (i) { return Math.floor((target * a + rgb[i] * (255 - a) + 127) / 255); });
+    }
+    return { Base: rgb.slice(), Light1: toward(255, 0.20), Light2: toward(255, 0.42), Light3: toward(255, 0.64),
+             Dark1: toward(0, 0.14), Dark2: toward(0, 0.36), Dark3: toward(0, 0.56) };
+  }
+  var accent = defaultAccent();
+
+  // color values: {r,g,b,a}, a in 0..255
+  function resolve(v) {
+    if (v.c) { var rgb = parseRGB(v.c.substr(2)); return { r: rgb[0], g: rgb[1], b: rgb[2], a: parseInt(v.c.substr(0, 2), 16) }; }
+    var s = accent[v.a], a = 255;
+    if (v.o !== undefined) a = Math.max(0, Math.min(255, Math.round(Math.fround(v.o) * 255)));
+    return { r: s[0], g: s[1], b: s[2], a: a };
+  }
+  function over(c, bg) {
+    function mix(f, b) { return Math.floor((f * c.a + b * (255 - c.a) + 127) / 255); }
+    return [mix(c.r, bg[0]), mix(c.g, bg[1]), mix(c.b, bg[2])];
+  }
+  function delphi(c) { return '$' + hex2(c.a) + hex2(c.r) + hex2(c.g) + hex2(c.b); }
+  function cssHex(c) { return '#' + hex2(c.r) + hex2(c.g) + hex2(c.b) + hex2(c.a); }
+  function cssRgba(c) { return 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + (Math.round(c.a / 255 * 100) / 100) + ')'; }
+  function luminance(rgb) {
+    var l = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+  }
+
+  var copyFormat = 'delphi';
+  try { var sf = localStorage.getItem('cwsFmxPaletteCopyFormat'); if (['delphi', 'css', 'rgba'].indexOf(sf) >= 0) copyFormat = sf; } catch (e) {}
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function makeSwatch(theme, label, value, pascalName) {
+    var c = resolve(value);
+    var comp = over(c, BG[theme]);
+    var sw = el('div', 'swatch');
+    sw.dataset.label = label;
+    sw.style.background = 'rgb(' + comp.join(',') + ')';
+    sw.style.color = luminance(comp) > 0.4 ? '#000' : '#fff';
+    var span = el('span', 'hex');
+    var txt = el('span', 'val');
+    span.appendChild(txt);
+    if (c.a < 255) span.appendChild(el('span', 'alpha', ' \u03B1 ' + Math.round(c.a / 255 * 100) + '%'));
+    sw.appendChild(span);
+    var chk = el('div', 'chk');
+    chk.style.setProperty('--c', 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + (c.a / 255) + ')');
+    sw.appendChild(chk);
+    sw._c = c; sw._name = pascalName; sw._txt = txt;
+    sw.addEventListener('click', function () { copyValue(sw, copyFormat); });
+    sw.addEventListener('contextmenu', function (e) { e.preventDefault(); copyValue(sw, 'delphi'); });
+    sw.title = 'Click to copy (right-click: Delphi ' + delphi(c) + ')';
+    return sw;
+  }
+  function fmtValue(sw, fmt) {
+    if (fmt === 'css') return cssHex(sw._c);
+    if (fmt === 'rgba') return cssRgba(sw._c);
+    return delphi(sw._c);
+  }
+  function refreshTexts() {
+    document.querySelectorAll('.swatch').forEach(function (sw) {
+      sw._txt.textContent = fmtValue(sw, copyFormat);
+    });
+  }
+
+  var toast = document.getElementById('toast'), toastTimer = null;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1400);
+  }
+  function copyText(value) {
+    function done() { showToast('Copied: ' + value); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = value; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { showToast('Copy failed'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(done, fallback);
+    else fallback();
+  }
+  function copyValue(sw, fmt) { copyText(fmtValue(sw, fmt)); }
+
+  function makeToken(name, light, dark, pascalName, accentDep, same) {
+    var t = el('div', 'token');
+    t.dataset.name = name.toLowerCase();
+    var n = el('div', 'token-name', name);
+    n.title = 'Click to copy';
+    n.addEventListener('click', function () { copyText(name); });
+    if (accentDep) { var b = el('span', 'badge', 'accent'); b.title = 'Depends on the accent color'; n.appendChild(b); }
+    t.appendChild(n);
+    var sws = el('div', 'swatches');
+    if (same) {
+      sws.className = 'swatches one';
+      sws.appendChild(makeSwatch('Light', 'Light = Dark', light, pascalName));
+    } else {
+      sws.appendChild(makeSwatch('Light', 'Light', light, pascalName));
+      sws.appendChild(makeSwatch('Dark', 'Dark', dark, pascalName));
+    }
+    t.appendChild(sws);
+    return t;
+  }
+
+  function render() {
+    var main = document.getElementById('main');
+    main.textContent = '';
+    var total = 0, cats = 0;
+
+    var sg = el('section', 'supergroup');
+    sg.appendChild(el('h2', 'sg-title', 'Accent'));
+    sg.appendChild(el('div', 'sg-note', 'TCWSFMXAccentColors: shades of the system accent color (same in both themes). Default = Windows 11 #0078D4; FromColor = Base blended with white 20 / 42 / 64 % and black 14 / 36 / 56 %.'));
+    var cat = el('div', 'category');
+    var h = el('h3', 'cat-title', 'Accent shades '); h.appendChild(el('span', 'count', '(7)'));
+    cat.appendChild(h);
+    var list = el('div', 'token-list');
+    SHADES.forEach(function (k) {
+      var v = { c: 'FF' + hex2(accent[k][0]) + hex2(accent[k][1]) + hex2(accent[k][2]) };
+      list.appendChild(makeToken('Accent.' + k, v, v, 'Palette.Accent.' + k, false, true));
+      total++;
+    });
+    cat.appendChild(list); sg.appendChild(cat); main.appendChild(sg); cats++;
+
+    DATA.groups.forEach(function (g) {
+      var s = el('section', 'supergroup');
+      s.appendChild(el('h2', 'sg-title', g.sg));
+      g.cats.forEach(function (c) {
+        var ce = el('div', 'category');
+        var ch = el('h3', 'cat-title', c.name + ' ');
+        ch.appendChild(el('span', 'count', '(' + c.tokens.length + ')'));
+        ce.appendChild(ch);
+        var l = el('div', 'token-list');
+        c.tokens.forEach(function (t) {
+          var dep = !!(t[1].a || t[2].a);
+          l.appendChild(makeToken(t[0], t[1], t[2], 'Palette.' + t[0], dep, false));
+          total++;
+        });
+        ce.appendChild(l); s.appendChild(ce); cats++;
+      });
+      main.appendChild(s);
+    });
+    document.getElementById('stats').textContent =
+      'File: CWSFMX.WinUI.Theme.pas | Tokens: ' + total + ' | Categories: ' + cats +
+      ' | Values: TAlphaColor $AARRGGBB (alpha first) | Swatches over Light #F3F3F3 / Dark #202020';
+    refreshTexts();
+    applyFilter();
+  }
+
+  // filter
+  var filter = document.getElementById('filter');
+  function applyFilter() {
+    var q = filter.value.trim().toLowerCase();
+    document.querySelectorAll('.token').forEach(function (tok) {
+      tok.classList.toggle('hidden', !!q && tok.dataset.name.indexOf(q) < 0);
+    });
+    document.querySelectorAll('.category').forEach(function (c) {
+      c.classList.toggle('hidden', c.querySelectorAll('.token:not(.hidden)').length === 0);
+    });
+    document.querySelectorAll('.supergroup').forEach(function (g) {
+      g.classList.toggle('hidden', g.querySelectorAll('.category:not(.hidden)').length === 0);
+    });
+  }
+  filter.addEventListener('input', applyFilter);
+
+  // page mode
+  var btnLight = document.getElementById('btn-light'), btnDark = document.getElementById('btn-dark');
+  function setMode(dark) {
+    document.body.classList.toggle('dark', dark);
+    btnDark.classList.toggle('active', dark);
+    btnLight.classList.toggle('active', !dark);
+    try { localStorage.setItem('cwsFmxPaletteMode', dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  btnLight.onclick = function () { setMode(false); };
+  btnDark.onclick = function () { setMode(true); };
+  try { if (localStorage.getItem('cwsFmxPaletteMode') === 'dark') setMode(true); } catch (e) {}
+
+  // copy format
+  var fmtBtns = document.querySelectorAll('button.fmt');
+  function setFormat(f) {
+    copyFormat = f;
+    fmtBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.fmt === f); });
+    refreshTexts();
+    try { localStorage.setItem('cwsFmxPaletteCopyFormat', f); } catch (e) {}
+  }
+  fmtBtns.forEach(function (b) { b.onclick = function () { setFormat(b.dataset.fmt); }; });
+  fmtBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.fmt === copyFormat); });
+
+  // accent control
+  var accentInput = document.getElementById('accent'), accentHex = document.getElementById('accent-hex');
+  accentInput.addEventListener('input', function () {
+    accent = fromColor(parseRGB(accentInput.value.substr(1)));
+    accentHex.textContent = accentInput.value.toUpperCase();
+    render();
+  });
+  document.getElementById('btn-accent-reset').onclick = function () {
+    accent = defaultAccent();
+    accentInput.value = DEFAULT_ACCENT_HEX;
+    accentHex.textContent = DEFAULT_ACCENT_HEX.toUpperCase();
+    render();
+  };
+
+  render();
+})();
+</script>
+
+</body>
+</html>
