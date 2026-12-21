@@ -5,9 +5,12 @@
 ![Platform: Windows](https://img.shields.io/badge/platform-Win32%20%7C%20Win64-lightgrey)
 [![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-green)](LICENSE)
 [![Video: YouTube](https://img.shields.io/badge/video-YouTube-FF0000?logo=youtube&logoColor=white)](https://youtu.be/SeDfsjH6dpA)
+[![Website](https://img.shields.io/badge/website-CWStudio-6B4426.svg)](https://czeslaw-wludarczyk.github.io/)
 [![Donate: PayPal](https://img.shields.io/badge/donate-PayPal-00457C.svg?logo=paypal)](https://paypal.me/czeslaw80)
 
 FireMonkey components with the WinUI 3 / Windows 11 look. Every component class name starts with `TCWSFMX`.
+
+**Website: [czeslaw-wludarczyk.github.io](https://czeslaw-wludarczyk.github.io/)** (component catalog, comparison with the VCL library, installation)
 
 ![The demo application with the Mica backdrop: home page, sorting a table, SectionProgress and the switch from the dark to the light theme](Docs/Images/demo.gif)
 
