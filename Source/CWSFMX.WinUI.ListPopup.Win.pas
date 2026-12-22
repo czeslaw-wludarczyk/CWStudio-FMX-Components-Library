@@ -901,8 +901,30 @@ begin
 end;
 
 function TCWSFMXListPopupWin.HandleKey(const AKey: Word): Boolean;
+var
+  I, Index, Count: Integer;
 begin
   case AKey of
+    Ord('0')..Ord('9'), Ord('A')..Ord('Z'):
+      // A letter or a digit moves to the next item starting with it, as in
+      // the closed ComboBox. Shortcuts with Ctrl or Win do not search.
+      if (GetKeyState(VK_CONTROL) >= 0) and (GetKeyState(VK_LWIN) >= 0) and
+        (GetKeyState(VK_RWIN) >= 0) then
+      begin
+        Count := ItemCount;
+        for I := 1 to Count do
+        begin
+          Index := (FHot + I + Count) mod Count;
+          if IsSelectable(Index) and (FItems[Index] <> '') and
+            (UpCase(FItems[Index][1]) = Char(AKey)) then
+          begin
+            SetHot(Index);
+            EnsureVisible(Index);
+            Break;
+          end;
+        end;
+        Exit(True);
+      end;
     VK_PRIOR:
       begin
         SetScroll(FScroll - ViewHeight);

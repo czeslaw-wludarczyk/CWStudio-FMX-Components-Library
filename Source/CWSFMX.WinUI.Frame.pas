@@ -768,6 +768,10 @@ begin
   end;
   Host :=TCWSFMXFramePageHost.Create(nil);
   Host.Visible := False;
+  // FMX leaves a control that is not stored out of the tab list of its parent,
+  // so Tab would never enter the page. Nothing is streamed at run time.
+  if not (csDesigning in ComponentState) then
+    Host.Stored := True;
   Host.Parent := Self;
   // The host gets the client size of the form first, so the anchors of the
   // controls keep their meaning; LayoutHosts then sizes it to the frame.
