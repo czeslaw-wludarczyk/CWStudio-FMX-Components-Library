@@ -103,6 +103,7 @@ type
     procedure PaintFocusVisual;
   protected
     function HeaderGap: Single; override;
+    function DoGetUpdateRect: TRectF; override;
     procedure Paint; override;
     procedure FocusOnClick; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single); override;
@@ -490,6 +491,14 @@ begin
   DrawRoundRectBorder(Canvas, R, TCWSFMXCornerRadii.Uniform(WinUIComboBoxCornerRadius),
     TRectF.Create(WinUIComboBoxBorderWidth, WinUIComboBoxBorderWidth, WinUIComboBoxBorderWidth,
     WinUIComboBoxBorderWidth), TAlphaColors.Null, RingDefault, AbsoluteOpacity);
+end;
+
+function TCWSFMXDatePicker.DoGetUpdateRect: TRectF;
+begin
+  // The focus visual lies outside the bounds. FMX widens the rect only while
+  // the control is focused, so on exit the ring would stay on the screen.
+  Result := inherited DoGetUpdateRect;
+  Result.Inflate(WinUIComboBoxFocusMargin + 1, WinUIComboBoxFocusMargin + 1);
 end;
 
 procedure TCWSFMXDatePicker.PaintFocusVisual;

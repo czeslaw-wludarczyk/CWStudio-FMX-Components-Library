@@ -161,6 +161,7 @@ type
   protected
 /// <summary>Takes the internal parts (Stored = False) into the tab order.</summary>
     function GetTabListClass: TTabListClass; override;
+    function DoGetUpdateRect: TRectF; override;
     procedure Paint; override;
     procedure Resize; override;
     procedure Loaded; override;
@@ -942,6 +943,15 @@ begin
   finally
     Canvas.RestoreState(Save);
   end;
+end;
+
+function TCWSFMXColorPicker.DoGetUpdateRect: TRectF;
+begin
+  // The focus ring of a part at the edge lies outside the bounds. FMX widens
+  // the rect only while the control is focused, so on exit the ring would
+  // stay on the screen.
+  Result := inherited DoGetUpdateRect;
+  Result.Inflate(4, 4);
 end;
 
 procedure TCWSFMXColorPicker.PaintFocusRing(const ARect: TRectF; const ARadius: Single);

@@ -232,6 +232,7 @@ type
     { ICWSFMXPaletteClient }
     procedure PaletteChanged;
   protected
+    function DoGetUpdateRect: TRectF; override;
     procedure Paint; override;
     procedure Resize; override;
     procedure Loaded; override;
@@ -1485,6 +1486,15 @@ begin
     FMoreRect.Top + WinUIAppBarCompactHeight), MoreGlyph, '', WinUIAppBarIconSize, Fore, AbsoluteOpacity);
   if IsFocused and FFocusVisual and (FFocusIndex = MoreIndex) then
     PaintFocus(ACanvas, Inner, APal);
+end;
+
+function TCWSFMXCommandBar.DoGetUpdateRect: TRectF;
+begin
+  // The focus visual of the last command reaches past the edge of an auto
+  // sized bar. FMX widens the rect only while the control is focused, so on
+  // exit that part of the ring would stay on the screen.
+  Result := inherited DoGetUpdateRect;
+  Result.Inflate(WinUIAppBarFocusMargin, WinUIAppBarFocusMargin);
 end;
 
 procedure TCWSFMXCommandBar.Paint;

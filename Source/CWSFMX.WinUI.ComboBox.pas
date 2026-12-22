@@ -238,6 +238,7 @@ type
     function BoxState: TCWSFMXComboBoxState;
     /// <summary>Icon box of the chevron inside the frame.</summary>
     function ChevronRect: TRectF;
+    function DoGetUpdateRect: TRectF; override;
     procedure Paint; override;
     /// <summary>Editable box: the frame of the base (the TextBox one) while it
     /// has the focus, the button frame of the ComboBox otherwise.</summary>
@@ -623,6 +624,14 @@ begin
     Chevron := Pal.TextFillSecondary;
   end;
   DrawWinUIChevronDown(Canvas, ChevronRect, Chevron, AState = ccbsPressed, AbsoluteOpacity);
+end;
+
+function TCWSFMXComboBox.DoGetUpdateRect: TRectF;
+begin
+  // The focus visual lies outside the bounds. FMX widens the rect only while
+  // the control is focused, so on exit the ring would stay on the screen.
+  Result := inherited DoGetUpdateRect;
+  Result.Inflate(WinUIComboBoxFocusMargin + 1, WinUIComboBoxFocusMargin + 1);
 end;
 
 procedure TCWSFMXComboBox.PaintFocusVisual;

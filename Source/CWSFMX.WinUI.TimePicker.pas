@@ -91,6 +91,7 @@ type
     procedure PaintFocusVisual;
   protected
     function HeaderGap: Single; override;
+    function DoGetUpdateRect: TRectF; override;
     procedure Paint; override;
     procedure FocusOnClick; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Single); override;
@@ -379,6 +380,14 @@ begin
       Canvas.FillRect(TRectF.Create(R.Left + Rights[I], R.Top + 1, R.Left + Rights[I] + 1,
         R.Bottom - 1), 0, 0, AllCorners, AbsoluteOpacity);
   end;
+end;
+
+function TCWSFMXTimePicker.DoGetUpdateRect: TRectF;
+begin
+  // The focus visual lies outside the bounds. FMX widens the rect only while
+  // the control is focused, so on exit the ring would stay on the screen.
+  Result := inherited DoGetUpdateRect;
+  Result.Inflate(WinUIComboBoxFocusMargin + 1, WinUIComboBoxFocusMargin + 1);
 end;
 
 procedure TCWSFMXTimePicker.PaintFocusVisual;
