@@ -104,7 +104,7 @@ type
   TAcrylicBackdrop = class
   private const
     BuildDelay = 1;       // ms: right after the current paint
-    ResizeDelay = 100;    // ms: the old picture is stretched during a resize
+    ResizeDelay = 150;    // ms: the old picture is stretched during a resize
     MaxPixels = 600000;   // of the blurred picture, when the blur allows it
   private type
     TCell = array[0..3] of Single;
@@ -223,6 +223,13 @@ var
   Client: TCWSFMXAcrylicPanel;
 begin
   FTimer.Enabled := False;
+  if (FBitmap <> nil) and InLiveResize then
+  begin
+    // The window is being dragged: a new picture in every step would make each
+    // step slower. The old one is stretched until the mouse button is released.
+    Start(ResizeDelay);
+    Exit;
+  end;
   // Cleared first: a source that cannot be painted is not tried in a loop.
   FDirty := False;
   FBuiltSize := TPointF.Create(FSource.Width, FSource.Height);
@@ -286,12 +293,59 @@ begin
 end;
 
 class procedure TAcrylicBackdrop.Blur(var ACells: TCells; const AWidth, AHeight: Integer; const ASigma: Single);
+type
+  PCell = ^TCell;
 var
   Kernel: TArray<Single>;
   Target: TCells;
-  Reach, I, N, X, Y, C, From: Integer;
+  Reach, I: Integer;
   Total: Single;
-  Sum: TCell;
+
+  // One pass along the lines of ASource; the result is transposed, so the
+  // second pass (along the columns) reads memory in order too.
+  procedure Pass(const ASource, ATarget: TCells; const ALength, ACount: Integer);
+  var
+    Line: TCells;
+    X, Y, N: Integer;
+    K, S0, S1, S2, S3: Single;
+    P, Q: PCell;
+  begin
+    // The line with its edge pixels repeated on both sides.
+    SetLength(Line, ALength + 2 * Reach);
+    for Y := 0 to ACount - 1 do
+    begin
+      Move(ASource[Y * ALength], Line[Reach], ALength * SizeOf(TCell));
+      for N := 0 to Reach - 1 do
+      begin
+        Line[N] := Line[Reach];
+        Line[Reach + ALength + N] := Line[Reach + ALength - 1];
+      end;
+      Q := @ATarget[Y];
+      for X := 0 to ALength - 1 do
+      begin
+        P := @Line[X];
+        S0 := 0;
+        S1 := 0;
+        S2 := 0;
+        S3 := 0;
+        for N := 0 to 2 * Reach do
+        begin
+          K := Kernel[N];
+          S0 := S0 + P^[0] * K;
+          S1 := S1 + P^[1] * K;
+          S2 := S2 + P^[2] * K;
+          S3 := S3 + P^[3] * K;
+          Inc(P);
+        end;
+        Q^[0] := S0;
+        Q^[1] := S1;
+        Q^[2] := S2;
+        Q^[3] := S3;
+        Inc(Q, ACount);
+      end;
+    end;
+  end;
+
 begin
   Reach := Ceil(3 * ASigma);
   if Reach < 1 then
@@ -305,33 +359,9 @@ begin
   end;
   for I := 0 to High(Kernel) do
     Kernel[I] := Kernel[I] / Total;
-
-  // Rows, then columns; the edge pixels are repeated outside.
   SetLength(Target, Length(ACells));
-  for Y := 0 to AHeight - 1 do
-    for X := 0 to AWidth - 1 do
-    begin
-      Sum := Default(TCell);
-      for N := -Reach to Reach do
-      begin
-        From := Y * AWidth + EnsureRange(X + N, 0, AWidth - 1);
-        for C := 0 to 3 do
-          Sum[C] := Sum[C] + ACells[From][C] * Kernel[N + Reach];
-      end;
-      Target[Y * AWidth + X] := Sum;
-    end;
-  for Y := 0 to AHeight - 1 do
-    for X := 0 to AWidth - 1 do
-    begin
-      Sum := Default(TCell);
-      for N := -Reach to Reach do
-      begin
-        From := EnsureRange(Y + N, 0, AHeight - 1) * AWidth + X;
-        for C := 0 to 3 do
-          Sum[C] := Sum[C] + Target[From][C] * Kernel[N + Reach];
-      end;
-      ACells[Y * AWidth + X] := Sum;
-    end;
+  Pass(ACells, Target, AWidth, AHeight);
+  Pass(Target, ACells, AHeight, AWidth);
 end;
 
 class procedure TAcrylicBackdrop.BlurAndTint(const ABitmap: TBitmap; const ASigma: Single;
