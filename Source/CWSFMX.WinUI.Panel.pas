@@ -85,11 +85,15 @@ type
     function GetPalette: TCWSFMXPalette;
     function ShadowLayers: TArray<TCWSFMXShadowLayer>;
     function ShapeRect: TRectF;
+  protected
     function Radii: TCWSFMXCornerRadii;
     { ICWSFMXPaletteClient }
-    procedure PaletteChanged;
-  protected
+    procedure PaletteChanged; virtual;
     procedure Paint; override;
+    /// <summary>Paints what lies between the shadow and the fill of the panel
+    /// (nothing here; the acrylic of TCWSFMXAcrylicPanel). ARect is the shape
+    /// of the panel, on whole device pixels.</summary>
+    procedure PaintBackground(const ARect: TRectF); virtual;
     procedure PaintChildren; override;
     function DoGetUpdateRect: TRectF; override;
     procedure ParentChanged; override;
@@ -408,6 +412,7 @@ begin
       end;
     end;
   end;
+  PaintBackground(R);
   if (TAlphaColorRec(FillColor).A > 0) or (TAlphaColorRec(StrokeColor).A > 0) then
     DrawRoundRectBorder(Canvas, R, Radii, Border, FillColor, StrokeColor, AbsoluteOpacity,
       FCornerSmoothing)
@@ -421,6 +426,10 @@ begin
     Canvas.DrawRect(TRectF.Create(0.5, 0.5, Width - 0.5, Height - 0.5), 0, 0, AllCorners, 1);
     Canvas.Stroke.Dash := TStrokeDash.Solid;
   end;
+end;
+
+procedure TCWSFMXPanel.PaintBackground(const ARect: TRectF);
+begin
 end;
 
 procedure TCWSFMXPanel.PaintChildren;

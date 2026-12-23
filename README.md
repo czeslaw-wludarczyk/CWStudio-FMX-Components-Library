@@ -1,6 +1,6 @@
 # CWStudio FMX Components Library
 
-[![Version](https://img.shields.io/badge/version-1.0.28-0078D4)](Source/CWSFMX.WinUI.Version.pas)
+[![Version](https://img.shields.io/badge/version-1.0.29-0078D4)](Source/CWSFMX.WinUI.Version.pas)
 [![RAD Studio 13](https://img.shields.io/badge/RAD%20Studio-13-E62431?logo=delphi&logoColor=white)](#installation-rad-studio-13)
 ![Platform: Windows](https://img.shields.io/badge/platform-Win32%20%7C%20Win64-lightgrey)
 [![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-green)](LICENSE)
@@ -396,6 +396,21 @@ A container with the look of a WinUI 3 card (palette page **CWStudio_Panels**, u
 - **Clipping:** `ClipChildren` (default True) clips the children to the inner edge of the border, the smooth corners included: one Direct2D layer from `CWSFMX.WinUI.RoundedClip` (no Skia); other canvases clip to the rectangle.
 - **Shadow:** `Shadow` wpsNone / wpsFlyout / wpsDialog, the Gaussian WinUI elevation shadows. As with the WinUI ThemeShadow the shadow is masked out under the panel, so a translucent fill (wsfLayer) does not turn grey.
 - **Demo:** page *Panel*; switches -panel, -panelcorner N, -panelsmooth N (percent), -panelnoclip, -panelnoshadow.
+
+## TCWSFMXAcrylicPanel
+
+A `TCWSFMXPanel` with an in-app acrylic background (palette page **CWStudio_Panels**, unit `CWSFMX.WinUI.AcrylicPanel`): the control behind it shows through blurred and tinted, the controls on the panel stay sharp. (A `TBlurEffect` on a panel blurs its children too.)
+
+```pascal
+AcrylicPanel1.BackdropSource := Image1;   // the control behind the panel
+```
+
+- **`BackdropSource`:** the control to blur, usually a `TImage` or `TRectangle` behind the panel. It may also be an ancestor of the panel: acrylic panels are left out of the picture, all its other children are blurred. Without a source the panel has the solid fallback color of WinUI.
+- **`BlurRadius`:** in dp, 0..250, default 30 (Gaussian, sigma = radius / 2). The tint follows the theme (AcrylicBackgroundFillColorDefault, fitted to the home page of WinUI Gallery). `Surface` (wsfNone by default) and `FillColor` are painted over the acrylic; corners, border, shadow and clipping are those of `TCWSFMXPanel`.
+- **`InvalidateBackdrop`:** call it when the content of the source has changed (another picture, for example); FMX does not report that. A new size, scale or theme is noticed without it. The blur is not live: video or an animation behind the panel stays as it was at the last refresh.
+- **Cost:** the blurred picture is made once, outside of the window paint, and shared by the panels with the same source and `BlurRadius`; moving or scrolling a panel makes no new blur.
+- **Limits:** Mica and the desktop cannot be blurred (only the tint shows there). Canvases other than Direct2D, and sources inside a scaled or rotated control, get the fallback color.
+- **Demo:** page *Panel*; switch -panelblur N.
 
 ## TCWSFMXStackPanel
 

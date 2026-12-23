@@ -150,7 +150,7 @@ uses
   CWSFMX.WinUI.NumberBox,
   CWSFMX.WinUI.RepeatButton,
   CWSFMX.WinUI.AutoSuggestBox,
-  CWSFMX.WinUI.ToolTip, CWSFMX.WinUI.ProgressGauge, CWSFMX.WinUI.SectionProgress, CWSFMX.WinUI.TrendLabel, CWSFMX.WinUI.Panel, CWSFMX.WinUI.TextBlock,
+  CWSFMX.WinUI.ToolTip, CWSFMX.WinUI.ProgressGauge, CWSFMX.WinUI.SectionProgress, CWSFMX.WinUI.TrendLabel, CWSFMX.WinUI.Panel, CWSFMX.WinUI.AcrylicPanel, CWSFMX.WinUI.TextBlock,
   CWSFMX.WinUI.Frame,
   CWSFMX.WinUI.TimePicker,
   CWSFMX.WinUI.DatePicker,
@@ -951,6 +951,11 @@ type
     Panel4Header, PanelOptionsCard: TRectangle;
     PanelCornerSlider, PanelSmoothSlider: TCWSFMXSlider;
     PanelClipCheck, PanelShadowCheck: TCWSFMXCheckBox;
+    AcrylicSource: TRectangle;
+    AcrylicCircle1, AcrylicCircle2, AcrylicCircle3: TCircle;
+    AcrylicPanel1: TCWSFMXAcrylicPanel;
+    AcrylicTitle: TLabel;
+    AcrylicBlurSlider: TCWSFMXSlider;
     Page35TextBlock: TTabItem;
     TextBlockPage: TLayout;
     TbHeader, TbDescription, TbCaption, TbBody, TbBodyStrong, TbBodyLarge, TbBodyLargeStrong, TbSubtitle,
@@ -1244,6 +1249,7 @@ type
     procedure TrendOptionChange(Sender: TObject);
     procedure ApplyTrendSwitches;
     procedure PanelOptionChange(Sender: TObject);
+    procedure AcrylicBlurSliderChange(Sender: TObject);
     procedure ApplyPanelSwitches;
     function TrendLabels: TArray<TCWSFMXTrendLabel>;
     procedure ApplyClipSwitches;
@@ -5565,12 +5571,17 @@ begin
      BoolToStr(PanelClipCheck.Checked, True), BoolToStr(PanelShadowCheck.Checked, True)]);
 end;
 
+procedure TMainForm.AcrylicBlurSliderChange(Sender: TObject);
+begin
+  AcrylicPanel1.BlurRadius := AcrylicBlurSlider.Value;
+end;
+
 procedure TMainForm.ApplyPanelSwitches;
 var
   Value: string;
 begin
   // -panel opens the page; -panelcorner N, -panelsmooth N (percent),
-  // -panelnoclip, -panelnoshadow.
+  // -panelnoclip, -panelnoshadow, -panelblur N (the acrylic panel).
   if FindCmdLineSwitch('panel') then
     SelectPage(dpPanel);
   if FindCmdLineSwitch('panelcorner', Value) then
@@ -5581,6 +5592,8 @@ begin
     PanelClipCheck.Checked := False;
   if FindCmdLineSwitch('panelnoshadow') then
     PanelShadowCheck.Checked := False;
+  if FindCmdLineSwitch('panelblur', Value) then
+    AcrylicBlurSlider.Value := StrToFloatDef(Value, 30);
 end;
 
 procedure TMainForm.ApplySuggestSwitches;

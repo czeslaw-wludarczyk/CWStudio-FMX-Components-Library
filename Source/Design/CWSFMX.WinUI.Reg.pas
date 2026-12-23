@@ -48,7 +48,7 @@ uses
   CWSFMX.WinUI.Form, CWSFMX.WinUI.TitleBar, CWSFMX.WinUI.ScrollBox, CWSFMX.WinUI.NavigationView, CWSFMX.WinUI.ContentDialog, CWSFMX.WinUI.DialogForm,
   CWSFMX.WinUI.Button, CWSFMX.WinUI.DropDownButton, CWSFMX.WinUI.CheckBox,
   CWSFMX.WinUI.ToggleSwitch, CWSFMX.WinUI.Slider, CWSFMX.WinUI.RadioButton, CWSFMX.WinUI.Progress, CWSFMX.WinUI.ProgressGauge, CWSFMX.WinUI.SectionProgress, CWSFMX.WinUI.TrendLabel, CWSFMX.WinUI.TextBlock,
-  CWSFMX.WinUI.ToggleButton, CWSFMX.WinUI.HyperlinkButton, CWSFMX.WinUI.SplitButton, CWSFMX.WinUI.InfoBar, CWSFMX.WinUI.Panel, CWSFMX.WinUI.RatingControl, CWSFMX.WinUI.RailButton, CWSFMX.WinUI.NumberBox, CWSFMX.WinUI.RepeatButton, CWSFMX.WinUI.AutoSuggestBox, CWSFMX.WinUI.ToolTip, CWSFMX.WinUI.SettingsCard, CWSFMX.WinUI.TextBox, CWSFMX.WinUI.PasswordBox, CWSFMX.WinUI.Memo,
+  CWSFMX.WinUI.ToggleButton, CWSFMX.WinUI.HyperlinkButton, CWSFMX.WinUI.SplitButton, CWSFMX.WinUI.InfoBar, CWSFMX.WinUI.Panel, CWSFMX.WinUI.AcrylicPanel, CWSFMX.WinUI.RatingControl, CWSFMX.WinUI.RailButton, CWSFMX.WinUI.NumberBox, CWSFMX.WinUI.RepeatButton, CWSFMX.WinUI.AutoSuggestBox, CWSFMX.WinUI.ToolTip, CWSFMX.WinUI.SettingsCard, CWSFMX.WinUI.TextBox, CWSFMX.WinUI.PasswordBox, CWSFMX.WinUI.Memo,
   CWSFMX.WinUI.ComboBox, CWSFMX.WinUI.CalendarView, CWSFMX.WinUI.CalendarDatePicker, CWSFMX.WinUI.TimePicker, CWSFMX.WinUI.DatePicker, CWSFMX.WinUI.PopupMenu,
   CWSFMX.WinUI.TableView, CWSFMX.WinUI.DBTableView, CWSFMX.WinUI.ListView, CWSFMX.WinUI.Icon, CWSFMX.WinUI.SystemMenu,
   CWSFMX.WinUI.FormWizard, CWSFMX.WinUI.Frame, CWSFMX.WinUI.FrameDesign,
@@ -98,7 +98,7 @@ begin
     TCWSFMXTimePicker]);
   RegisterComponents(PageScrollBoxes, [TCWSFMXScrollBox]);
   RegisterComponents(PageLabels, [TCWSFMXTextBlock, TCWSFMXTrendLabel, TCWSFMXInfoBadge]);
-  RegisterComponents(PagePanels, [TCWSFMXPanel, TCWSFMXStackPanel, TCWSFMXExpander, TCWSFMXSettingsExpander,
+  RegisterComponents(PagePanels, [TCWSFMXPanel, TCWSFMXAcrylicPanel, TCWSFMXStackPanel, TCWSFMXExpander, TCWSFMXSettingsExpander,
     TCWSFMXSettingsCard, TCWSFMXInfoBar]);
   RegisterComponents(PageGrids, [TCWSFMXTableView, TCWSFMXDBTableView]);
   RegisterComponents(PageListBoxes, [TCWSFMXListView]);

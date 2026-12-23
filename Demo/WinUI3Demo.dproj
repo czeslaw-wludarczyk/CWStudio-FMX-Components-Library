@@ -174,8 +174,8 @@
         <VerInfo_Locale>1033</VerInfo_Locale>
         <VerInfo_MajorVer>1</VerInfo_MajorVer>
         <VerInfo_MinorVer>0</VerInfo_MinorVer>
-        <VerInfo_Release>28</VerInfo_Release>
-        <VerInfo_Keys>CompanyName=CWStudio;FileDescription=CWStudio FMX WinUI 3 demo;FileVersion=1.0.28.0;InternalName=WinUI3Demo;LegalCopyright=© Czesław Włudarczyk;LegalTrademarks=;OriginalFilename=WinUI3Demo.exe;ProductName=CWStudio FMX Components;ProductVersion=1.0.28.0;Comments=</VerInfo_Keys>
+        <VerInfo_Release>29</VerInfo_Release>
+        <VerInfo_Keys>CompanyName=CWStudio;FileDescription=CWStudio FMX WinUI 3 demo;FileVersion=1.0.29.0;InternalName=WinUI3Demo;LegalCopyright=© Czesław Włudarczyk;LegalTrademarks=;OriginalFilename=WinUI3Demo.exe;ProductName=CWStudio FMX Components;ProductVersion=1.0.29.0;Comments=</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base_Win64)'!=''">
         <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;$(DCC_Namespace)</DCC_Namespace>
@@ -185,8 +185,8 @@
         <VerInfo_Locale>1033</VerInfo_Locale>
         <VerInfo_MajorVer>1</VerInfo_MajorVer>
         <VerInfo_MinorVer>0</VerInfo_MinorVer>
-        <VerInfo_Release>28</VerInfo_Release>
-        <VerInfo_Keys>CompanyName=CWStudio;FileDescription=CWStudio FMX WinUI 3 demo;FileVersion=1.0.28.0;InternalName=WinUI3Demo;LegalCopyright=© Czesław Włudarczyk;LegalTrademarks=;OriginalFilename=WinUI3Demo.exe;ProductName=CWStudio FMX Components;ProductVersion=1.0.28.0;Comments=</VerInfo_Keys>
+        <VerInfo_Release>29</VerInfo_Release>
+        <VerInfo_Keys>CompanyName=CWStudio;FileDescription=CWStudio FMX WinUI 3 demo;FileVersion=1.0.29.0;InternalName=WinUI3Demo;LegalCopyright=© Czesław Włudarczyk;LegalTrademarks=;OriginalFilename=WinUI3Demo.exe;ProductName=CWStudio FMX Components;ProductVersion=1.0.29.0;Comments=</VerInfo_Keys>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_1)'!=''">
         <DCC_Define>DEBUG;$(DCC_Define)</DCC_Define>

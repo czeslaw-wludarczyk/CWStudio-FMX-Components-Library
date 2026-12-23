@@ -32,13 +32,13 @@ interface
 const
   CWSFMXVersionMajor = 1;
   CWSFMXVersionMinor = 0;
-  CWSFMXVersionRelease = 28;
+  CWSFMXVersionRelease = 29;
   CWSFMXVersionBuild = 0;
 
   { Major.Minor.Release }
-  CWSFMXVersion = '1.0.28';
+  CWSFMXVersion = '1.0.29';
   { Major.Minor.Release.Build, as in VerInfo }
-  CWSFMXVersionFull = '1.0.28.0';
+  CWSFMXVersionFull = '1.0.29.0';
   { Shown next to the icon on the splash screen and in the About box. }
   CWSFMXVersionLabel = 'V' + CWSFMXVersionFull;
 

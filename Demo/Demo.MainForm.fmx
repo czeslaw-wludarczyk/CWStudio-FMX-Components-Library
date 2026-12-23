@@ -10665,7 +10665,7 @@ object MainForm: TMainForm
             Tag = 105
             Fill.Color = xFF202020
             Position.X = 24.000000000000000000
-            Position.Y = 324.000000000000000000
+            Position.Y = 306.000000000000000000
             Size.Width = 731.000000000000000000
             Size.Height = 96.000000000000000000
             Size.PlatformDefault = False
@@ -10721,13 +10721,82 @@ object MainForm: TMainForm
             Tag = 102
             StyledSettings = []
             Position.X = 24.000000000000000000
-            Position.Y = 432.000000000000000000
+            Position.Y = 408.000000000000000000
             Size.Width = 731.000000000000000000
             Size.Height = 24.000000000000000000
             Size.PlatformDefault = False
             TextSettings.Font.Size = 14.000000000000000000
             TextSettings.VertAlign = Leading
             Text = 'Output: -'
+          end
+          object AcrylicSource: TRectangle
+            ClipChildren = True
+            Fill.Color = xFF0067C0
+            Position.X = 24.000000000000000000
+            Position.Y = 434.000000000000000000
+            Size.Width = 731.000000000000000000
+            Size.Height = 112.000000000000000000
+            Size.PlatformDefault = False
+            Stroke.Kind = None
+            object AcrylicCircle1: TCircle
+              Fill.Color = xFFFFB900
+              Position.X = 250.000000000000000000
+              Position.Y = -20.000000000000000000
+              Size.Width = 120.000000000000000000
+              Size.Height = 120.000000000000000000
+              Size.PlatformDefault = False
+              Stroke.Kind = None
+            end
+            object AcrylicCircle2: TCircle
+              Fill.Color = xFFE3008C
+              Position.X = 360.000000000000000000
+              Position.Y = 30.000000000000000000
+              Size.Width = 130.000000000000000000
+              Size.Height = 130.000000000000000000
+              Size.PlatformDefault = False
+              Stroke.Kind = None
+            end
+            object AcrylicCircle3: TCircle
+              Fill.Color = xFF00CC6A
+              Position.X = 500.000000000000000000
+              Position.Y = -30.000000000000000000
+              Size.Width = 140.000000000000000000
+              Size.Height = 140.000000000000000000
+              Size.PlatformDefault = False
+              Stroke.Kind = None
+            end
+          end
+          object AcrylicPanel1: TCWSFMXAcrylicPanel
+            BackdropSource = AcrylicSource
+            Position.X = 264.000000000000000000
+            Position.Y = 442.000000000000000000
+            Size.Width = 320.000000000000000000
+            Size.Height = 96.000000000000000000
+            Size.PlatformDefault = False
+            object AcrylicTitle: TLabel
+              Tag = 101
+              StyledSettings = []
+              Position.X = 16.000000000000000000
+              Position.Y = 8.000000000000000000
+              Size.Width = 288.000000000000000000
+              Size.Height = 24.000000000000000000
+              Size.PlatformDefault = False
+              TextSettings.Font.Size = 14.000000000000000000
+              TextSettings.Font.StyleExt = {00060000000000000004000000}
+              TextSettings.VertAlign = Leading
+              Text = 'TCWSFMXAcrylicPanel: sharp children'
+            end
+            object AcrylicBlurSlider: TCWSFMXSlider
+              Header = 'BlurRadius'
+              Maximum = 100.000000000000000000
+              Value = 30.000000000000000000
+              OnChange = AcrylicBlurSliderChange
+              Position.X = 16.000000000000000000
+              Position.Y = 32.000000000000000000
+              Size.Width = 288.000000000000000000
+              Size.Height = 55.000000000000000000
+              Size.PlatformDefault = False
+            end
           end
         end
       end

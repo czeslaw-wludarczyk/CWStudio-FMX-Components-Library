@@ -74,6 +74,7 @@ contains
   CWSFMX.WinUI.SplitButton in '..\Source\CWSFMX.WinUI.SplitButton.pas',
   CWSFMX.WinUI.InfoBar in '..\Source\CWSFMX.WinUI.InfoBar.pas',
   CWSFMX.WinUI.Panel in '..\Source\CWSFMX.WinUI.Panel.pas',
+  CWSFMX.WinUI.AcrylicPanel in '..\Source\CWSFMX.WinUI.AcrylicPanel.pas',
   CWSFMX.WinUI.RatingControl in '..\Source\CWSFMX.WinUI.RatingControl.pas',
   CWSFMX.WinUI.RailButton in '..\Source\CWSFMX.WinUI.RailButton.pas',
   CWSFMX.WinUI.NumberBox in '..\Source\CWSFMX.WinUI.NumberBox.pas',
