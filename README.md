@@ -1,6 +1,6 @@
 # CWStudio FMX Components Library
 
-[![Version](https://img.shields.io/badge/version-1.0.27-0078D4)](Source/CWSFMX.WinUI.Version.pas)
+[![Version](https://img.shields.io/badge/version-1.0.28-0078D4)](Source/CWSFMX.WinUI.Version.pas)
 [![RAD Studio 13](https://img.shields.io/badge/RAD%20Studio-13-E62431?logo=delphi&logoColor=white)](#installation-rad-studio-13)
 ![Platform: Windows](https://img.shields.io/badge/platform-Win32%20%7C%20Win64-lightgrey)
 [![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-green)](LICENSE)
@@ -999,8 +999,9 @@ ContentDialog1.ShowAsync(
 // or, on desktop platforms: if ContentDialog1.ShowModal = cdrPrimary then ...
 ```
 
-- **Look** (from `ContentDialog_themeresources.xaml`): 320 to 548 dp wide and 184 to 756 dp high, never larger than the window. 8 dp corners, 1 dp `SurfaceStrokeColorDefault` border and a soft shadow. The top part has a `LayerFillColorAlt` background and a separator below it. It holds `Title` (20 px SemiBold, at most 2 lines), the word-wrapped `Content` text and an optional `ContentControl`. The command space holds up to three buttons in equal columns 8 dp apart. A single button takes the right half. The `DefaultButton` is drawn with the accent style. `FullSizeDesired` stretches the card to the maximum height.
+- **Look** (from `ContentDialog_themeresources.xaml`): 320 to 548 dp wide (`MaxWidth` changes the upper limit) and 184 to 756 dp high, never larger than the window. 8 dp corners, 1 dp `SurfaceStrokeColorDefault` border and a soft shadow. The top part has a `LayerFillColorAlt` background and a separator below it. It holds `Title` (20 px SemiBold, at most 2 lines), the word-wrapped `Content` text and an optional `ContentControl`. The command space holds up to three buttons in equal columns 8 dp apart. A single button takes the right half. The `DefaultButton` is drawn with the accent style. `FullSizeDesired` stretches the card to the maximum height.
 - **Buttons**: `PrimaryButtonText`, `SecondaryButtonText` and `CloseButtonText` (an empty text hides the button), `IsPrimaryButtonEnabled`, `IsSecondaryButtonEnabled`, `DefaultButton` (`cdbNone` / `cdbPrimary` / `cdbSecondary` / `cdbClose`).
+- **Width** (`MaxWidth`, default 548 as in WinUI): the card takes the width its content needs, up to `MaxWidth`, and is never wider than the form. Raise it for a dialog with two lists side by side or a table, e.g. `ContentDialog1.MaxWidth := 880`. Values below 320 are set to 320.
 - **ContentControl**: any control of the form, typically a hidden `TLayout` with check boxes or edits. While the dialog is open, the control is moved into the card below `Content` and stretched to the card width. Its `Margins` are kept. When the dialog closes, the control goes back to its parent, bounds, `Align` and `Visible`.
 - **Keyboard**: Tab and Shift+Tab move the focus only inside the dialog. Esc invokes the Close button, or closes the dialog with `cdrNone` when there is no Close button. Enter invokes the default button. Space and Enter press a focused button. Left / Right move the focus between the dialog buttons (the button row is an XY focus area, as in WinUI). When the dialog opens, the focus goes to the first focusable control of the content, then to the default button. When it closes, the focus goes back to the control that had it before. The focus rectangle is shown only after keyboard navigation.
 - **Animations** (`Animations`): when the dialog opens, the card scales from 1.05 to 1.0 in 250 ms and the layer fades in over 83 ms. When it closes, the card scales to 1.05 in 167 ms and the layer fades out.
@@ -1044,7 +1045,7 @@ Dlg.ExecuteAsync(Self,
   end);
 ```
 
-`Execute(nil)` shows the dialog on the owner form, or on the active form if there is no owner form. Other members: `HideDialog`, `InvokeButton`, `IsDialogOpen`, `DialogResult`, and `Dialog`, the inner `TCWSFMXContentDialog`. The IDE adds a new form to the auto-create list. A dialog form does not need to be there, so you can remove it in Project > Options > Forms.
+`Execute(nil)` shows the dialog on the owner form, or on the active form if there is no owner form. A dialog form wider than 548 dp also needs `MaxWidth` (e.g. `ClientWidth = 880`, `MaxWidth = 880`), otherwise the open dialog is narrowed to 548. Other members: `HideDialog`, `InvokeButton`, `IsDialogOpen`, `DialogResult`, and `Dialog`, the inner `TCWSFMXContentDialog`. The IDE adds a new form to the auto-create list. A dialog form does not need to be there, so you can remove it in Project > Options > Forms.
 
 Demo: `Demo.SignInDialog` (button "Dialog from a form" on the ContentDialog page). The Sign in button keeps the dialog open while the user name is empty. Command-line switches: `-contentdialog -cdform [-cdmodal] [-cdformsubmit NAME]`, where `NAME` = `-` stands for an empty name. `-cdformpreview` shows the dialog form as a window with its design-time look (`PaintPreview`).
 

@@ -53,6 +53,9 @@ unit CWSFMX.WinUI.DialogForm;
       end;
     end;
 
+  The card is at most 548 dp wide, like in WinUI. For a wider dialog set
+  MaxWidth (e.g. 880) and make the form that wide.
+
   ExecuteAsync returns at once and calls the handler after the dialog
   closed; with FreeOnClose the form frees itself after the handler.
 
@@ -100,6 +103,8 @@ type
     procedure SetButtonEnabled(const AIndex: Integer; const Value: Boolean);
     function GetFullSizeDesired: Boolean;
     procedure SetFullSizeDesired(const Value: Boolean);
+    function GetMaxWidth: Integer;
+    procedure SetMaxWidth(const Value: Integer);
     function GetAnimations: Boolean;
     procedure SetAnimations(const Value: Boolean);
     function GetColor(const AIndex: Integer): TAlphaColor;
@@ -163,6 +168,9 @@ type
     property IsSecondaryButtonEnabled: Boolean index 1 read GetButtonEnabled write SetButtonEnabled
       default True;
     property FullSizeDesired: Boolean read GetFullSizeDesired write SetFullSizeDesired default False;
+    /// <summary>Largest width of the open dialog in dp. A form wider than this is
+    /// shown at this width; the dialog is never wider than the calling form.</summary>
+    property MaxWidth: Integer read GetMaxWidth write SetMaxWidth default WinUIContentDialogMaxWidth;
     property Animations: Boolean read GetAnimations write SetAnimations default True;
     property AccentColor: TAlphaColor index 0 read GetColor write SetColor default TAlphaColors.Null;
     property TitleColor: TAlphaColor index 1 read GetColor write SetColor default TAlphaColors.Null;
@@ -325,6 +333,17 @@ end;
 procedure TCWSFMXDialogForm.SetFullSizeDesired(const Value: Boolean);
 begin
   FDialog.FullSizeDesired := Value;
+  Changed;
+end;
+
+function TCWSFMXDialogForm.GetMaxWidth: Integer;
+begin
+  Result := FDialog.MaxWidth;
+end;
+
+procedure TCWSFMXDialogForm.SetMaxWidth(const Value: Integer);
+begin
+  FDialog.MaxWidth := Value;
   Changed;
 end;
 

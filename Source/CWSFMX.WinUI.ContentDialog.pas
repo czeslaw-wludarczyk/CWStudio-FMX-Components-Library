@@ -29,7 +29,7 @@ unit CWSFMX.WinUI.ContentDialog;
   follows the WinUI template from microsoft-ui-xaml
   (controls/dev/CommonStyles/ContentDialog_themeresources.xaml):
 
-  - 320..548 dp wide, 184..756 dp high, 8 dp corners, 1 dp
+  - 320..548 dp wide (MaxWidth raises or lowers the limit), 184..756 dp high, 8 dp corners, 1 dp
     SurfaceStrokeColorDefault border, SolidBackgroundFillColorBase background;
   - top part (LayerFillColorAlt, CardStrokeColorDefault separator below it):
     24 dp padding, Title (20 px SemiBold, max 2 lines, 12 dp below it), the
@@ -75,6 +75,13 @@ unit CWSFMX.WinUI.ContentDialog;
   dialog, InvokeButton presses one from code, IsOpen tells whether it is up.
   OnClosing can keep the dialog open (ACancel := True).
 
+  A dialog wider than WinUI allows (two lists side by side, a table):
+
+    Dlg.MaxWidth := 880;
+
+  The card still takes the width its content needs and never gets wider than
+  the form.
+
   Colors. The dialog follows the palette of the form. For colors of its own:
 
     Dlg.AccentColor := TAlphaColors.Crimson;  // the primary button
@@ -93,7 +100,7 @@ uses
 const
   // ContentDialog_themeresources.xaml
   WinUIContentDialogMinWidth = 320;
-  WinUIContentDialogMaxWidth = 548;
+  WinUIContentDialogMaxWidth = 548; // default of MaxWidth
   WinUIContentDialogMinHeight = 184;
   WinUIContentDialogMaxHeight = 756;
   WinUIContentDialogPadding = WinUISpacingSections;
@@ -243,6 +250,7 @@ type
     FIsPrimaryButtonEnabled: Boolean;
     FIsSecondaryButtonEnabled: Boolean;
     FFullSizeDesired: Boolean;
+    FMaxWidth: Integer;
     FAnimations: Boolean;
     { Color overrides (Null = the WinUI token of the palette). }
     FAccentColor: TAlphaColor;
@@ -276,6 +284,7 @@ type
     procedure SetDefaultButton(const Value: TCWSFMXContentDialogButton);
     procedure SetButtonEnabled(const AIndex: Integer; const Value: Boolean);
     procedure SetFullSizeDesired(const Value: Boolean);
+    procedure SetMaxWidth(const Value: Integer);
     procedure SetAccentColor(const Value: TAlphaColor);
     procedure SetColorOverride(var AField: TAlphaColor; const Value: TAlphaColor);
     procedure SetTitleColor(const Value: TAlphaColor);
@@ -334,6 +343,10 @@ type
     property IsSecondaryButtonEnabled: Boolean index 1 read FIsSecondaryButtonEnabled write SetButtonEnabled default True;
     /// <summary>Card stretched to the maximum height (WinUI FullSizeDesired).</summary>
     property FullSizeDesired: Boolean read FFullSizeDesired write SetFullSizeDesired default False;
+    /// <summary>Largest width of the card in dp (WinUI ContentDialogMaxWidth,
+    /// 548). The card takes the width its content needs up to this limit and is
+    /// never wider than the form. Not less than WinUIContentDialogMinWidth.</summary>
+    property MaxWidth: Integer read FMaxWidth write SetMaxWidth default WinUIContentDialogMaxWidth;
     /// <summary>Show / hide transitions.</summary>
     property Animations: Boolean read FAnimations write FAnimations default True;
     /// <summary>Accent color of this dialog only; Null (the default) takes the
@@ -1122,7 +1135,7 @@ begin
   // Width: desired size of the content, clamped to MinWidth..MaxWidth and the window.
   AvailW := Width;
   AvailH := Height;
-  MaxW := Min(WinUIContentDialogMaxWidth, AvailW);
+  MaxW := Min(D.MaxWidth, AvailW);
   MaxH := Min(WinUIContentDialogMaxHeight, AvailH);
   Need := Max(MeasureNatural(D.Title, TitleFontFamily, WinUIContentDialogTitleFontSize, TFontWeight.Semibold),
     MeasureNatural(D.Content, WinUITextFontFamily, WinUIContentDialogContentFontSize, TFontWeight.Regular));
@@ -1302,6 +1315,7 @@ begin
   FIsPrimaryButtonEnabled := True;
   FIsSecondaryButtonEnabled := True;
   FAnimations := True;
+  FMaxWidth := WinUIContentDialogMaxWidth;
 end;
 
 destructor TCWSFMXContentDialog.Destroy;
@@ -1443,6 +1457,18 @@ begin
   else
     FIsSecondaryButtonEnabled := Value;
   Changed;
+end;
+
+procedure TCWSFMXContentDialog.SetMaxWidth(const Value: Integer);
+var
+  NewWidth: Integer;
+begin
+  NewWidth := Max(Value, WinUIContentDialogMinWidth);
+  if FMaxWidth <> NewWidth then
+  begin
+    FMaxWidth := NewWidth;
+    Changed;
+  end;
 end;
 
 procedure TCWSFMXContentDialog.SetFullSizeDesired(const Value: Boolean);
