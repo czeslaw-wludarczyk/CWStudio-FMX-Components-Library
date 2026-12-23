@@ -534,7 +534,10 @@ procedure DrawPixelLayeredChrome(const ACanvas: TCanvas; var ABitmap: TBitmap;
 /// resolve as on screen); the opacity of its ancestors is included. Called
 /// outside a paint. nil = not possible (no scene, empty, larger than the
 /// largest bitmap, or an ancestor that scales or rotates).</summary>
-function CWSFMXSnapshotControl(const AControl: TFmxObject): TBitmap;
+function CWSFMXSnapshotControl(const AControl: TFmxObject): TBitmap; overload;
+/// <summary>The same for a part of the control: ARegion in device pixels from
+/// its top-left corner (transparent where it reaches beyond the control).</summary>
+function CWSFMXSnapshotControl(const AControl: TFmxObject; const ARegion: TRect): TBitmap; overload;
 
 /// <summary>Draws a bitmap of CWSFMXSnapshotControl with its top-left corner
 /// at ATopLeft (coordinates of the current canvas matrix). The corner is
@@ -2527,6 +2530,24 @@ function CWSFMXSnapshotControl(const AControl: TFmxObject): TBitmap;
 var
   Control: TControl;
   S: Single;
+begin
+  Result := nil;
+  if not (AControl is TControl) then
+    Exit;
+  Control := TControl(AControl);
+  if Control.Scene = nil then
+    Exit;
+  S := Control.Scene.GetSceneScale;
+  if S <= 0 then
+    S := 1;
+  Result := CWSFMXSnapshotControl(AControl, TRect.Create(0, 0, Ceil(Control.Width * S - 0.001),
+    Ceil(Control.Height * S - 0.001)));
+end;
+
+function CWSFMXSnapshotControl(const AControl: TFmxObject; const ARegion: TRect): TBitmap;
+var
+  Control: TControl;
+  S: Single;
   W, H, MaxSize: Integer;
   M: TMatrix;
   P: TPointF;
@@ -2540,8 +2561,8 @@ begin
   S := Control.Scene.GetSceneScale;
   if S <= 0 then
     S := 1;
-  W := Ceil(Control.Width * S - 0.001);
-  H := Ceil(Control.Height * S - 0.001);
+  W := ARegion.Width;
+  H := ARegion.Height;
   MaxSize := TCanvasManager.DefaultCanvas.GetAttribute(TCanvasAttribute.MaxBitmapSize);
   if (W < 1) or (H < 1) or ((MaxSize > 0) and ((W > MaxSize) or (H > MaxSize))) then
     Exit;
@@ -2558,6 +2579,7 @@ begin
       Exit;
     P := TPointF.Create(-M.m31, -M.m32);
   end;
+  P := P - TPointF.Create(ARegion.Left / S, ARegion.Top / S);
   { Rounded clips (TCWSFMXRoundedClip) keep one Direct2D layer as large as
     their render target. Painted into the bitmap with that layer they would
     make one for the bitmap (a new 4K surface per clip: 125 ms for the demo

@@ -13202,7 +13202,14 @@ object MainForm: TMainForm
               Size.Height = 400.000000000000000000
               Size.PlatformDefault = False
               TabOrder = 0
-              OnPainting = HomeHeroPaint
+              object HomeHeroPicture: TLayout
+                Align = Contents
+                Size.Width = 779.000000000000000000
+                Size.Height = 400.000000000000000000
+                Size.PlatformDefault = False
+                TabOrder = 2
+                OnPainting = HomeHeroPaint
+              end
               object HomeVersionText: TCWSFMXTextBlock
                 Text = 'WinUI 3 controls for Delphi FireMonkey'
                 FontSize = 18.000000000000000000

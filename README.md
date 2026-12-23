@@ -407,8 +407,8 @@ AcrylicPanel1.BackdropSource := Image1;   // the control behind the panel
 
 - **`BackdropSource`:** the control to blur, usually a `TImage` or `TRectangle` behind the panel. It may also be an ancestor of the panel: acrylic panels are left out of the picture, all its other children are blurred. Without a source the panel has the solid fallback color of WinUI.
 - **`BlurRadius`:** in dp, 0..250, default 30 (Gaussian, sigma = radius / 2). The tint follows the theme (AcrylicBackgroundFillColorDefault, fitted to the home page of WinUI Gallery). `Surface` (wsfNone by default) and `FillColor` are painted over the acrylic; corners, border, shadow and clipping are those of `TCWSFMXPanel`.
-- **`InvalidateBackdrop`:** call it when the content of the source has changed (another picture, for example); FMX does not report that. A new size, scale or theme is noticed without it. While the window is being resized the last picture is stretched; it is made again when the mouse button is released. The blur is not live: video or an animation behind the panel stays as it was at the last refresh.
-- **Cost:** the blurred picture is made once, outside of the window paint, and shared by the panels with the same source and `BlurRadius`; moving or scrolling a panel makes no new blur.
+- **`InvalidateBackdrop`:** call it when the content of the source has changed (another picture, for example); FMX does not report that. A new size, scale or theme is noticed without it, in the same frame, so the blur stays in place while the window is being resized. Video or an animation behind the panel needs a call per frame.
+- **Cost:** only the part of the source behind the panels is blurred, and only when something has changed; panels with the same source and `BlurRadius` share the picture. A panel that moves or scrolls over the source gets a picture of the whole source once, and then no new blur.
 - **Limits:** Mica and the desktop cannot be blurred (only the tint shows there). Canvases other than Direct2D, and sources inside a scaled or rotated control, get the fallback color.
 - **Demo:** page *Panel*; switch -panelblur N.
 

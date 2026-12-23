@@ -27,16 +27,19 @@ unit CWSFMX.WinUI.AcrylicPanel;
   children of the panel stay sharp. (A TBlurEffect blurs a control together
   with its children, so it cannot do this.)
 
-  How it works: a snapshot of the source is made outside of the window paint,
-  scaled down on the GPU, blurred and tinted (the luminosity blend of acrylic,
-  fitted to the tiles of the WinUI Gallery home page) and kept. The panel only
-  draws the part of that picture that lies behind it, clipped to its corners,
-  so moving or scrolling the panel costs no new blur. Panels with the same
-  source and BlurRadius share one picture.
+  How it works: when a panel is painted and its picture is out of date, the
+  part of the source behind the panels is painted into a bitmap, scaled down
+  on the GPU, blurred and tinted (the luminosity blend of acrylic, fitted to
+  the tiles of the WinUI Gallery home page). This happens inside that same
+  paint, so the blur always belongs to the frame it is shown in, also in every
+  step of a window resize; only the part behind the panels is computed, so the
+  size of the source hardly matters. Panels with the same source and
+  BlurRadius share one picture. A panel that moves out of the known part
+  (scrolling) gets a picture of the whole source, once.
 
-  The picture is made again when the size of the source, the scale of the
-  scene or the theme changes, and after a lost graphics device. FMX does not
-  tell when the content of a control changes: call InvalidateBackdrop then.
+  A new size of the source, scale of the scene or theme, and a lost graphics
+  device are noticed. FMX does not tell when the content of a control changes:
+  call InvalidateBackdrop then.
 
   - Acrylic panels are left out of the snapshot, so the source may be an
     ancestor of the panel (its other children are blurred too).
@@ -103,8 +106,6 @@ type
   /// <summary>The blurred picture of one source, shared by its panels.</summary>
   TAcrylicBackdrop = class
   private const
-    BuildDelay = 1;       // ms: right after the current paint
-    ResizeDelay = 150;    // ms: the old picture is stretched during a resize
     MaxPixels = 600000;   // of the blurred picture, when the blur allows it
   private type
     TCell = array[0..3] of Single;
@@ -114,26 +115,29 @@ type
     FBlurRadius: Single;
     FClients: TList<TCWSFMXAcrylicPanel>;
     FBitmap: TBitmap;               // nil = no picture
-    FTimer: TTimer;
+    FArea: TRectF;                  // of FBitmap, in the source (may reach beyond it)
+    FKnown: TRectF;                 // part of the source the picture is right for
     FDirty: Boolean;
-    FBuiltSize, FSeenSize: TPointF;
+    FFailed: Boolean;
+    FBuiltSize: TPointF;
     FBuiltScale: Single;
     FDeviceRestoredId: TMessageSubscriptionId;
     procedure DeviceRestored(const Sender: TObject; const M: TMessage);
-    procedure TimerTick(Sender: TObject);
-    procedure Start(const ADelay: Cardinal);
     function SceneScale: Single;
-    procedure Build;
+    function ClientArea(const AClient: TCWSFMXAcrylicPanel): TRectF;
+    procedure Build(const AArea: TRectF);
+    class procedure RepeatEdge(var ACells: TCells; const AWidth, AHeight, AFullWidth, AFullHeight: Integer); static;
     class procedure Blur(var ACells: TCells; const AWidth, AHeight: Integer; const ASigma: Single); static;
     class function Halve(const ABitmap: TBitmap): TBitmap; static;
-    class procedure BlurAndTint(const ABitmap: TBitmap; const ASigma: Single;
-      const APalette: TCWSFMXPalette); static;
+    class procedure BlurAndTint(const ABitmap: TBitmap; const AFullWidth, AFullHeight: Integer;
+      const ASigma: Single; const APalette: TCWSFMXPalette); static;
   public
     constructor Create(const ASource: TControl; const ABlurRadius: Single);
     destructor Destroy; override;
     procedure Invalidate;
-    /// <summary>The current picture; plans a new one when it is out of date.</summary>
-    function Picture: TBitmap;
+    /// <summary>The picture for the paint of AClient, made now when it is out
+    /// of date. nil = none.</summary>
+    function Picture(const AClient: TCWSFMXAcrylicPanel): TBitmap;
   end;
 
 var
@@ -150,9 +154,6 @@ begin
   FBlurRadius := ABlurRadius;
   FDirty := True;
   FClients := TList<TCWSFMXAcrylicPanel>.Create;
-  FTimer := TTimer.Create(nil);
-  FTimer.Enabled := False;
-  FTimer.OnTimer := TimerTick;
   FDeviceRestoredId := TMessageManager.DefaultManager.SubscribeToMessage(TCWSFMXDeviceRestoredMessage,
     DeviceRestored);
 end;
@@ -160,7 +161,6 @@ end;
 destructor TAcrylicBackdrop.Destroy;
 begin
   TMessageManager.DefaultManager.Unsubscribe(TCWSFMXDeviceRestoredMessage, FDeviceRestoredId);
-  FTimer.Free;
   FBitmap.Free;
   FClients.Free;
   inherited;
@@ -175,18 +175,11 @@ procedure TAcrylicBackdrop.Invalidate;
 var
   Client: TCWSFMXAcrylicPanel;
 begin
-  // Only marked: the next paint of a panel plans the work, so panels on
-  // hidden pages cost nothing.
+  // Only marked: the next paint of a panel does the work, so panels on hidden
+  // pages cost nothing.
   FDirty := True;
   for Client in FClients do
     Client.Repaint;
-end;
-
-procedure TAcrylicBackdrop.Start(const ADelay: Cardinal);
-begin
-  FTimer.Enabled := False;
-  FTimer.Interval := ADelay;
-  FTimer.Enabled := True;
 end;
 
 function TAcrylicBackdrop.SceneScale: Single;
@@ -198,76 +191,119 @@ begin
     Result := 1;
 end;
 
-function TAcrylicBackdrop.Picture: TBitmap;
+function TAcrylicBackdrop.ClientArea(const AClient: TCWSFMXAcrylicPanel): TRectF;
+begin
+  Result := TRectF.Create(FSource.AbsoluteToLocal(AClient.LocalToAbsolute(TPointF.Zero)),
+    FSource.AbsoluteToLocal(AClient.LocalToAbsolute(TPointF.Create(AClient.Width, AClient.Height))), True);
+  // ShapeRect of the panel may be rounded outwards to a device pixel.
+  Result.Inflate(1, 1);
+  Result := TRectF.Intersect(Result, FSource.LocalRect);
+end;
+
+function TAcrylicBackdrop.Picture(const AClient: TCWSFMXAcrylicPanel): TBitmap;
+const
+  Tolerance = 0.01;
 var
   Size: TPointF;
+  Area, Other, Known: TRectF;
+  Client: TCWSFMXAcrylicPanel;
 begin
+  Area := ClientArea(AClient);
+  if Area.IsEmpty then
+    Exit(nil);
   Size := TPointF.Create(FSource.Width, FSource.Height);
-  if FDirty then
+  if FDirty or (Size <> FBuiltSize) or not SameValue(SceneScale, FBuiltScale, 1E-4) then
   begin
-    if not FTimer.Enabled or (FTimer.Interval <> BuildDelay) then
-      Start(BuildDelay);
+    // Only what the panels show: cheap enough for every step of a resize.
+    for Client in FClients do
+      if (Client <> AClient) and (Client.Scene = AClient.Scene) and Client.ParentedVisible then
+      begin
+        Other := ClientArea(Client);
+        if not Other.IsEmpty then
+          Area := TRectF.Union(Area, Other);
+      end;
+    Build(Area);
   end
-  else if (Size <> FBuiltSize) or not SameValue(SceneScale, FBuiltScale, 1E-4) then
+  else if not FFailed then
   begin
-    // Wait until the size stays the same for a moment.
-    if not FTimer.Enabled or (Size <> FSeenSize) then
-      Start(ResizeDelay);
+    Known := FKnown;
+    Known.Inflate(Tolerance, Tolerance);
+    // A panel moves over the source: from now on all of it is known.
+    if not Known.Contains(Area) then
+      Build(FSource.LocalRect);
   end;
-  FSeenSize := Size;
   Result := FBitmap;
 end;
 
-procedure TAcrylicBackdrop.TimerTick(Sender: TObject);
-var
-  Client: TCWSFMXAcrylicPanel;
-begin
-  FTimer.Enabled := False;
-  if (FBitmap <> nil) and InLiveResize then
-  begin
-    // The window is being dragged: a new picture in every step would make each
-    // step slower. The old one is stretched until the mouse button is released.
-    Start(ResizeDelay);
-    Exit;
-  end;
-  // Cleared first: a source that cannot be painted is not tried in a loop.
-  FDirty := False;
-  FBuiltSize := TPointF.Create(FSource.Width, FSource.Height);
-  FBuiltScale := SceneScale;
-  Build;
-  for Client in FClients do
-    Client.Repaint;
-end;
-
-procedure TAcrylicBackdrop.Build;
+procedure TAcrylicBackdrop.Build(const AArea: TRectF);
 var
   Shot, Half: TBitmap;
-  Sigma: Single;
+  Sigma, Width, Height: Single;
+  Cell, Levels, Margin, I: Integer;
+  Region: TRect;
 begin
-  Inc(GCapturing);
-  try
-    Shot := CWSFMXSnapshotControl(FSource);
-  finally
-    Dec(GCapturing);
+  // Cleared first: a source that cannot be painted is not tried in a loop.
+  FDirty := False;
+  FFailed := True;
+  FBuiltSize := TPointF.Create(FSource.Width, FSource.Height);
+  FBuiltScale := SceneScale;
+  FKnown := AArea;
+  FreeAndNil(FBitmap);
+  if not RoundedClipAvailable then
+    Exit;
+
+  // What the blur removes anyway need not be read back and computed: one cell
+  // of the picture is 2 ^ Levels device pixels.
+  Width := FSource.Width * FBuiltScale;
+  Height := FSource.Height * FBuiltScale;
+  Sigma := FBlurRadius / 2 * FBuiltScale;
+  Margin := Ceil(3 * Sigma);
+  Cell := 1;
+  Levels := 0;
+  while (Sigma >= 3) or ((Sigma >= 1) and ((Width / Cell) * (Height / Cell) > MaxPixels)) do
+  begin
+    Cell := Cell * 2;
+    Inc(Levels);
+    Sigma := Sigma / 2;
   end;
+  // Whole cells, counted from the corner of the source: every part of the
+  // source gives the same picture.
+  Region.Left := Max(0, Floor(AArea.Left * FBuiltScale) - Margin) div Cell * Cell;
+  Region.Top := Max(0, Floor(AArea.Top * FBuiltScale) - Margin) div Cell * Cell;
+  Region.Right := (Min(Ceil(Width), Ceil(AArea.Right * FBuiltScale) + Margin) + Cell - 1) div Cell * Cell;
+  Region.Bottom := (Min(Ceil(Height), Ceil(AArea.Bottom * FBuiltScale) + Margin) + Cell - 1) div Cell * Cell;
+  FArea := TRectF.Create(Region.Left / FBuiltScale, Region.Top / FBuiltScale, Region.Right / FBuiltScale,
+    Region.Bottom / FBuiltScale);
+
+  Shot := nil;
   try
-    if Shot <> nil then
-    begin
-      Sigma := FBlurRadius / 2 * FBuiltScale;
-      // What the blur removes anyway need not be read back and computed.
-      while (Shot.Width > 1) and (Shot.Height > 1) and
-        ((Sigma >= 3) or ((Sigma >= 1) and (Int64(Shot.Width) * Shot.Height > MaxPixels))) do
+    try
+      Inc(GCapturing);
+      try
+        Shot := CWSFMXSnapshotControl(FSource, Region);
+      finally
+        Dec(GCapturing);
+      end;
+      if Shot = nil then
+        Exit;
+      for I := 1 to Levels do
       begin
         Half := Halve(Shot);
         Shot.Free;
         Shot := Half;
-        Sigma := Sigma / 2;
       end;
-      BlurAndTint(Shot, Sigma, FindPalette(FSource));
+      BlurAndTint(Shot, Floor(Width / Cell + 0.001) - Region.Left div Cell,
+        Floor(Height / Cell + 0.001) - Region.Top div Cell, Sigma, FindPalette(FSource));
+      FBitmap := Shot;
+      Shot := nil;
+      FFailed := False;
+    except
+      // The window is being painted: an exception (the graphics device was
+      // lost) would leave its canvas unbalanced. The panel gets the fallback
+      // color; the restored device asks for a new picture.
+      on Exception do
+        FFailed := True;
     end;
-    FreeAndNil(FBitmap);
-    FBitmap := Shot;
-    Shot := nil;
   finally
     Shot.Free;
   end;
@@ -275,8 +311,8 @@ end;
 
 class function TAcrylicBackdrop.Halve(const ABitmap: TBitmap): TBitmap;
 begin
-  // Linear sampling at half the size averages 2 x 2 pixels.
-  Result := TBitmap.Create((ABitmap.Width + 1) div 2, (ABitmap.Height + 1) div 2);
+  // Linear sampling at half the size averages 2 x 2 pixels (both sizes are even).
+  Result := TBitmap.Create(ABitmap.Width div 2, ABitmap.Height div 2);
   try
     if Result.Canvas.BeginScene then
     try
@@ -290,6 +326,23 @@ begin
     Result.Free;
     raise;
   end;
+end;
+
+class procedure TAcrylicBackdrop.RepeatEdge(var ACells: TCells; const AWidth, AHeight, AFullWidth,
+  AFullHeight: Integer);
+var
+  X, Y: Integer;
+begin
+  // Cells that lie only partly in the source are mixed with nothing: they get
+  // the color of the last whole cell.
+  if (AFullWidth > 0) and (AFullWidth < AWidth) then
+    for Y := 0 to AHeight - 1 do
+      for X := AFullWidth to AWidth - 1 do
+        ACells[Y * AWidth + X] := ACells[Y * AWidth + AFullWidth - 1];
+  if (AFullHeight > 0) and (AFullHeight < AHeight) then
+    for Y := AFullHeight to AHeight - 1 do
+      for X := 0 to AWidth - 1 do
+        ACells[Y * AWidth + X] := ACells[(AFullHeight - 1) * AWidth + X];
 end;
 
 class procedure TAcrylicBackdrop.Blur(var ACells: TCells; const AWidth, AHeight: Integer; const ASigma: Single);
@@ -364,8 +417,8 @@ begin
   Pass(Target, ACells, AHeight, AWidth);
 end;
 
-class procedure TAcrylicBackdrop.BlurAndTint(const ABitmap: TBitmap; const ASigma: Single;
-  const APalette: TCWSFMXPalette);
+class procedure TAcrylicBackdrop.BlurAndTint(const ABitmap: TBitmap; const AFullWidth, AFullHeight: Integer;
+  const ASigma: Single; const APalette: TCWSFMXPalette);
 const
   // Fitted to the tiles of Gallery (AcrylicBackgroundFillColorDefault).
   TintLuminosity: array[Boolean] of Single = (248, 48);
@@ -396,6 +449,7 @@ begin
           Inc(P);
         end;
     end;
+    RepeatEdge(Cells, W, H, AFullWidth, AFullHeight);
     Blur(Cells, W, H, ASigma);
 
     if Data.PixelFormat = TPixelFormat.RGBA then
@@ -510,7 +564,7 @@ begin
   Backdrop := TAcrylicBackdrop(FBackdrop);
   if (Backdrop <> nil) and (Backdrop.FClients.Count = 1) then
   begin
-    // Not shared: the old picture stays until the new one is there.
+    // Not shared.
     Backdrop.FBlurRadius := V;
     Backdrop.Invalidate;
   end
@@ -566,13 +620,27 @@ end;
 
 procedure TCWSFMXAcrylicPanel.PaintBackground(const ARect: TRectF);
 var
+  Backdrop: TAcrylicBackdrop;
   Bitmap: TBitmap;
-  Area: TRectF;
+  Part, Source: TRectF;
   Fallback: TAlphaColor;
+
+  // A part of the source in the coordinates of the panel.
+  function ToPanel(const ASourceRect: TRectF): TRectF;
+  begin
+    Result := TRectF.Create(AbsoluteToLocal(FBackdropSource.LocalToAbsolute(ASourceRect.TopLeft)),
+      AbsoluteToLocal(FBackdropSource.LocalToAbsolute(ASourceRect.BottomRight)));
+  end;
+
 begin
+  Backdrop := TAcrylicBackdrop(FBackdrop);
   Bitmap := nil;
-  if FBackdrop <> nil then
-    Bitmap := TAcrylicBackdrop(FBackdrop).Picture;
+  if Backdrop <> nil then
+  begin
+    Bitmap := Backdrop.Picture(Self);
+    // The source may have been painted into another canvas meanwhile.
+    Canvas.SetMatrix(AbsoluteMatrix);
+  end;
   Fallback := Palette.AcrylicBackgroundFillDefaultFallback;
   if Bitmap <> nil then
   begin
@@ -581,18 +649,18 @@ begin
     FAcrylicClip.Smoothing := CornerSmoothing;
     if FAcrylicClip.Push(Canvas, AbsoluteMatrix, ARect, Radii.Fit(ARect.Size)) then
     try
-      // The whole picture at the place of the source; the clip cuts it.
-      Area := TRectF.Create(AbsoluteToLocal(FBackdropSource.LocalToAbsolute(TPointF.Zero)),
-        AbsoluteToLocal(FBackdropSource.LocalToAbsolute(TPointF.Create(FBackdropSource.Width,
-        FBackdropSource.Height))));
-      if not Area.Contains(ARect) then
+      if not ToPanel(FBackdropSource.LocalRect).Contains(ARect) then
       begin
         // Partly outside of the source.
         Canvas.Fill.Kind := TBrushKind.Solid;
         Canvas.Fill.Color := Fallback;
         Canvas.FillRect(ARect, 0, 0, AllCorners, AbsoluteOpacity);
       end;
-      Canvas.DrawBitmap(Bitmap, TRectF.Create(0, 0, Bitmap.Width, Bitmap.Height), Area, AbsoluteOpacity);
+      // The whole picture at its place in the source; the clip cuts it.
+      Part := TRectF.Intersect(Backdrop.FArea, FBackdropSource.LocalRect);
+      Source := TRectF.Create(0, 0, Part.Width / Backdrop.FArea.Width * Bitmap.Width,
+        Part.Height / Backdrop.FArea.Height * Bitmap.Height);
+      Canvas.DrawBitmap(Bitmap, Source, ToPanel(Part), AbsoluteOpacity);
       Exit;
     finally
       FAcrylicClip.Pop;

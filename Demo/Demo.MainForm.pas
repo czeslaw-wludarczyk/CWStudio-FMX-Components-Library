@@ -1064,6 +1064,7 @@ type
     HomePage: TCWSFMXScrollBox;
     HomeContent: TLayout;
     HomeHero: TLayout;
+    HomeHeroPicture: TLayout;
     HomeVersionText: TCWSFMXTextBlock;
     HomeTitleText: TCWSFMXTextBlock;
     HomeTiles: TLayout;
@@ -1876,7 +1877,9 @@ begin
     HomeTitleText.Text := CWSFMXProductName;
     BuildHomeCards;
   end;
-  FHomePicture.Load(IsDarkTheme, Palette.SolidBackgroundFillBase, AReload);
+  FHomePicture.Load(IsDarkTheme, AReload);
+  // One call is enough: the tiles share the blurred picture.
+  (HomeTilesContent.Controls[0] as TDemoHomeTilePanel).InvalidateBackdrop;
   for var B in [HomeTilesLeft, HomeTilesRight] do begin
     // FlipViewNextPreviousButtonBackground: acrylic in every state.
     B.FillColor := Palette.AcrylicBackgroundFillDefaultFallback;
@@ -1920,14 +1923,13 @@ var
   Page: TDemoPage;
   Titles: TStringList;
   Tile: TDemoHomeCard;
+  Panel: TDemoHomeTilePanel;
 begin
   for I := 0 to High(HomeTileList) do begin
     Tile :=
         TDemoHomeCard.CreateTile(
             Self,
             HomeTileList[I].Description,
-            FHomePicture,
-            HomeHero,
             HomeTileList[I].Url <> ''
         );
     Tile.Text := HomeTileList[I].Title;
@@ -1936,8 +1938,9 @@ begin
     Tile.TagString := HomeTileList[I].Url;
     Tile.OnClick := HomeCardClick;
     Tile.OnEnter := HomeTileEnter;
-    Tile.Position.Point := TPointF.Create(HomeMargin + I * (HomeTileWidth + HomeSpacing), HomeTileTop);
-    Tile.Parent := HomeTilesContent;
+    Panel := TDemoHomeTilePanel.CreatePanel(Self, HomeHeroPicture, Tile);
+    Panel.Position.Point := TPointF.Create(HomeMargin + I * (HomeTileWidth + HomeSpacing), HomeTileTop);
+    Panel.Parent := HomeTilesContent;
   end;
   HomeTilesContent.Width := 2 * HomeMargin + Length(HomeTileList) * (HomeTileWidth + HomeSpacing) - HomeSpacing;
   ScrollHomeTiles(0, False);
@@ -2073,7 +2076,7 @@ begin
   // or the button would be released over another one.
   if MouseLeftButtonDown then
     Exit;
-  Tile := Sender as TControl;
+  Tile := (Sender as TControl).ParentControl; // the acrylic panel under it
   if Tile.Position.X - HomeMargin < FHomeTilesPos then
     ScrollHomeTiles(Tile.Position.X - HomeMargin, True)
   else if Tile.Position.X + Tile.Width + HomeMargin > FHomeTilesPos + HomeTiles.Width then

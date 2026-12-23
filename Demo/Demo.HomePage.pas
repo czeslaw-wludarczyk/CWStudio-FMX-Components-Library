@@ -10,6 +10,8 @@ unit Demo.HomePage;
     background or the Mica backdrop shows under them.
   - TDemoHomeCard: a TCWSFMXButton (focus, keyboard, click) painted as a tile of
     the hero or as a sample card. Text is the title and Icon the icon.
+  - TDemoHomeTilePanel: the TCWSFMXAcrylicPanel under a tile, which shows the
+    hero picture (HomeHeroPicture of the form) blurred.
 
   The structure of the page (hero, tile row, section headers) is designed in
   Demo.MainForm.fmx. The form creates the tiles and the cards. }
@@ -19,8 +21,8 @@ interface
 uses
   System.Classes, System.Types, System.UITypes,
   FMX.Types, FMX.Controls, FMX.Graphics, FMX.Surfaces,
-  CWSFMX.WinUI.Theme, CWSFMX.WinUI.Graphics, CWSFMX.WinUI.RoundedClip, CWSFMX.WinUI.Button,
-  CWSFMX.WinUI.TextBlock;
+  CWSFMX.WinUI.Theme, CWSFMX.WinUI.Graphics, CWSFMX.WinUI.Button,
+  CWSFMX.WinUI.TextBlock, CWSFMX.WinUI.AcrylicPanel;
 
 const
   // HomePageHeader.xaml, Tile.xaml, ItemTemplates.xaml (ControlItemTemplate).
@@ -37,22 +39,19 @@ const
   HomeSectionCardsTop = 34;   // header 22 + spacing 12
 
 type
-  /// <summary>Hero picture of one theme and its acrylic version for the tiles.</summary>
+  /// <summary>Hero picture of one theme.</summary>
   TDemoHomePicture = class
   private const
     PixelsPerDp = 2;
     PictureHeight = 340;  // dp
     FadeHeight = 40;      // dp
-    CellSize = 16;        // picture pixels per pixel of FAcrylic
     { Part of the picture left of a narrower hero: the calm left side goes
       first, so the art stays in view. }
     CropAnchor = 0.7;
   private
     FPicture: TBitmap;
-    FAcrylic: TBitmap;
     FDark: Boolean;
     procedure FadeOut(const ASurface: TBitmapSurface);
-    procedure BuildAcrylic(const ASurface: TBitmapSurface; const ABackground: TAlphaColor);
     /// <summary>Picture pixels under ARect (dp) of a hero AHeroWidth wide.</summary>
     function SourceRect(const ARect: TRectF; const AHeroWidth: Single): TRectF;
   public
@@ -60,25 +59,19 @@ type
     destructor Destroy; override;
     /// <summary>Loads the picture of the theme when it is not there yet; AForce
     /// loads it again (the graphics device was lost).</summary>
-    procedure Load(const ADark: Boolean; const ABackground: TAlphaColor; const AForce: Boolean = False);
+    procedure Load(const ADark: Boolean; const AForce: Boolean = False);
     procedure Paint(const ACanvas: TCanvas; const AWidth, AOpacity: Single);
-    /// <summary>Paints what the acrylic of a tile shows: AArea of the hero,
-    /// blurred and tinted, at ATopLeft.</summary>
-    procedure PaintAcrylic(const ACanvas: TCanvas; const AArea: TRectF; const ATopLeft: TPointF;
-      const AHeroWidth, AOpacity: Single);
   end;
 
-  /// <summary>Tile (with a picture) or sample card of the Home page.</summary>
+  /// <summary>Tile or sample card of the Home page. A tile is transparent: it
+  /// lies on a TDemoHomeTilePanel.</summary>
   TDemoHomeCard = class(TCWSFMXButton)
   private const
     Radius = 8;
   private
     FDescription: TCWSFMXTextBlock;
-    FClip: TCWSFMXRoundedClip;
-    FPicture: TDemoHomePicture;
-    FHero: TControl;
+    FTile: Boolean;
     FExternalLink: Boolean;
-    function IsTile: Boolean;
     procedure PaintTile(const AState: TCWSFMXButtonState);
     procedure PaintCard(const AState: TCWSFMXButtonState);
     procedure PaintIconPlate(const ARect: TRectF);
@@ -87,9 +80,13 @@ type
     procedure Paint; override;
   public
     constructor CreateCard(const AOwner: TComponent; const ADescription: string);
-    constructor CreateTile(const AOwner: TComponent; const ADescription: string;
-      const APicture: TDemoHomePicture; const AHero: TControl; const AExternalLink: Boolean);
-    destructor Destroy; override;
+    constructor CreateTile(const AOwner: TComponent; const ADescription: string; const AExternalLink: Boolean);
+  end;
+
+  /// <summary>Background of a tile: the hero picture shows through blurred.</summary>
+  TDemoHomeTilePanel = class(TCWSFMXAcrylicPanel)
+  public
+    constructor CreatePanel(const AOwner: TComponent; const APicture: TControl; const ATile: TDemoHomeCard);
   end;
 
 /// <summary>Opens AUrl in the browser of the user.</summary>
@@ -116,17 +113,15 @@ constructor TDemoHomePicture.Create;
 begin
   inherited;
   FPicture := FMX.Graphics.TBitmap.Create;
-  FAcrylic := FMX.Graphics.TBitmap.Create;
 end;
 
 destructor TDemoHomePicture.Destroy;
 begin
-  FAcrylic.Free;
   FPicture.Free;
   inherited;
 end;
 
-procedure TDemoHomePicture.Load(const ADark: Boolean; const ABackground: TAlphaColor; const AForce: Boolean);
+procedure TDemoHomePicture.Load(const ADark: Boolean; const AForce: Boolean);
 const
   Names: array[Boolean] of string = ('HomeHeroLight', 'HomeHeroDark');
 var
@@ -147,7 +142,6 @@ begin
     end;
     // The pixels are changed here, not in the bitmaps: those are on the GPU.
     FadeOut(Surface);
-    BuildAcrylic(Surface, ABackground);
     FPicture.Assign(Surface);
   finally
     Surface.Free;
@@ -173,115 +167,6 @@ begin
   end;
 end;
 
-procedure TDemoHomePicture.BuildAcrylic(const ASurface: TBitmapSurface; const ABackground: TAlphaColor);
-const
-  BlurRadius = 2;
-  BlurPasses = 2;
-  // Fitted to the tiles of Gallery (AcrylicBackgroundFillColorDefault).
-  TintLuminosity: array[Boolean] of Single = (248, 48);
-  LuminosityOpacity: array[Boolean] of Single = (0.85, 0.96);
-  Saturation: array[Boolean] of Single = (0.4, 0.6);
-type
-  TCell = array[0..3] of Single;
-var
-  Cells, Blurred: TArray<TCell>;
-  W, H, X, Y, I, C, N, Pass: Integer;
-  Sum: TCell;
-  Target: TBitmapSurface;
-  Base: TCell;
-  P: PByte;
-  Cover, Gray, Light: Single;
-
-  function Cell(const AX, AY: Integer): TCell;
-  begin
-    Result := Cells[EnsureRange(AY, 0, H - 1) * W + EnsureRange(AX, 0, W - 1)];
-  end;
-
-begin
-  // One cell per 8 x 8 dp for the whole hero; below the picture it is empty.
-  W := ASurface.Width div CellSize;
-  H := HomeHeroHeight * PixelsPerDp div CellSize;
-  SetLength(Cells, W * H);
-  for Y := 0 to ASurface.Height - 1 do
-  begin
-    P := ASurface.Scanline[Y];
-    for X := 0 to W * CellSize - 1 do
-    begin
-      I := (Y div CellSize) * W + X div CellSize;
-      for C := 0 to 3 do
-      begin
-        Cells[I][C] := Cells[I][C] + P^;
-        Inc(P);
-      end;
-    end;
-  end;
-  for I := 0 to High(Cells) do
-    for C := 0 to 3 do
-      Cells[I][C] := Cells[I][C] / (CellSize * CellSize);
-
-  SetLength(Blurred, Length(Cells));
-  for Pass := 1 to BlurPasses do
-  begin
-    for Y := 0 to H - 1 do
-      for X := 0 to W - 1 do
-      begin
-        Sum := Default(TCell);
-        for N := -BlurRadius to BlurRadius do
-          for C := 0 to 3 do
-            Sum[C] := Sum[C] + Cell(X + N, Y)[C];
-        for C := 0 to 3 do
-          Blurred[Y * W + X][C] := Sum[C] / (2 * BlurRadius + 1);
-      end;
-    Cells := Copy(Blurred);
-    for Y := 0 to H - 1 do
-      for X := 0 to W - 1 do
-      begin
-        Sum := Default(TCell);
-        for N := -BlurRadius to BlurRadius do
-          for C := 0 to 3 do
-            Sum[C] := Sum[C] + Cell(X, Y + N)[C];
-        for C := 0 to 3 do
-          Blurred[Y * W + X][C] := Sum[C] / (2 * BlurRadius + 1);
-      end;
-    Cells := Copy(Blurred);
-  end;
-
-  // Gray page colors: the order of the red and the blue channel does not matter.
-  Base[0] := TAlphaColorRec(ABackground).B;
-  Base[1] := TAlphaColorRec(ABackground).G;
-  Base[2] := TAlphaColorRec(ABackground).R;
-  Base[3] := 255;
-  Target := TBitmapSurface.Create;
-  try
-    Target.SetSize(W, H, ASurface.PixelFormat);
-    for Y := 0 to H - 1 do
-    begin
-      P := Target.Scanline[Y];
-      for X := 0 to W - 1 do
-      begin
-        Sum := Cells[Y * W + X];
-        Cover := Sum[3] / 255;
-        for C := 0 to 3 do
-          Sum[C] := Sum[C] + Base[C] * (1 - Cover);
-        // The luminosity blend of acrylic: the hue of what lies behind, in the
-        // brightness of the tint.
-        Gray := Sum[0] * 0.11 + Sum[1] * 0.59 + Sum[2] * 0.3;
-        Light := Gray + (TintLuminosity[FDark] - Gray) * LuminosityOpacity[FDark];
-        for C := 0 to 2 do
-          Sum[C] := Light + (Sum[C] - Gray) * Saturation[FDark];
-        for C := 0 to 3 do
-        begin
-          P^ := EnsureRange(Round(Sum[C]), 0, 255);
-          Inc(P);
-        end;
-      end;
-    end;
-    FAcrylic.Assign(Target);
-  finally
-    Target.Free;
-  end;
-end;
-
 function TDemoHomePicture.SourceRect(const ARect: TRectF; const AHeroWidth: Single): TRectF;
 var
   Scale, Left, Top: Single;
@@ -304,22 +189,6 @@ begin
   ACanvas.DrawBitmap(FPicture, SourceRect(R, AWidth), R, AOpacity);
 end;
 
-procedure TDemoHomePicture.PaintAcrylic(const ACanvas: TCanvas; const AArea: TRectF; const ATopLeft: TPointF;
-  const AHeroWidth, AOpacity: Single);
-var
-  Area, Source: TRectF;
-begin
-  // A tile scrolled half out of the hero: only the part inside is painted.
-  Area := TRectF.Intersect(AArea, TRectF.Create(0, 0, AHeroWidth, HomeHeroHeight));
-  if FAcrylic.IsEmpty or Area.IsEmpty then
-    Exit;
-  Source := SourceRect(Area, AHeroWidth);
-  Source := TRectF.Create(Source.Left / CellSize, Source.Top / CellSize, Source.Right / CellSize,
-    Source.Bottom / CellSize);
-  Area.Offset(ATopLeft.X - AArea.Left, ATopLeft.Y - AArea.Top);
-  ACanvas.DrawBitmap(FAcrylic, Source, Area, AOpacity);
-end;
-
 { TDemoHomeCard }
 
 constructor TDemoHomeCard.CreateCard(const AOwner: TComponent; const ADescription: string);
@@ -340,31 +209,18 @@ begin
 end;
 
 constructor TDemoHomeCard.CreateTile(const AOwner: TComponent; const ADescription: string;
-  const APicture: TDemoHomePicture; const AHero: TControl; const AExternalLink: Boolean);
+  const AExternalLink: Boolean);
 begin
   CreateCard(AOwner, ADescription);
-  FPicture := APicture;
-  FHero := AHero;
+  FTile := True;
   FExternalLink := AExternalLink;
-  FClip := TCWSFMXRoundedClip.Create;
   SetBounds(0, 0, HomeTileWidth, HomeTileHeight);
   FDescription.SetBounds(24, 99, 184, 49);
 end;
 
-destructor TDemoHomeCard.Destroy;
-begin
-  FClip.Free;
-  inherited;
-end;
-
-function TDemoHomeCard.IsTile: Boolean;
-begin
-  Result := FPicture <> nil;
-end;
-
 procedure TDemoHomeCard.Paint;
 begin
-  if IsTile then
+  if FTile then
     PaintTile(VisualState)
   else
     PaintCard(VisualState);
@@ -377,20 +233,9 @@ const
   GlyphOpenInNewWindow = #$E8A7;
 var
   Pal: TCWSFMXPalette;
-  Place: TPointF;
   Stroke: TAlphaColor;
 begin
   Pal := Palette;
-  if RoundedClipAvailable and FClip.Push(Canvas, AbsoluteMatrix, LocalRect, TCWSFMXCornerRadii.Uniform(Radius)) then
-    try
-      Place := FHero.AbsoluteToLocal(LocalToAbsolute(TPointF.Zero));
-      FPicture.PaintAcrylic(Canvas, TRectF.Create(Place, Width, Height), TPointF.Zero, FHero.Width, AbsoluteOpacity);
-    finally
-      FClip.Pop;
-    end
-  else
-    FillRoundRect(Canvas, LocalRect, Radius, Pal.AcrylicBackgroundFillDefaultFallback, AbsoluteOpacity);
-
   // HyperlinkButton: SubtleFill over the acrylic, the border over both.
   Stroke := Pal.ControlStrokeDefault;
   case AState of
@@ -471,6 +316,24 @@ begin
   // The focus visual of the button, around the larger corners.
   Ring(WinUIFocusVisualMargin, WinUIFocusPrimaryThickness, Palette.FocusStrokeOuter);
   Ring(WinUIFocusVisualMargin - WinUIFocusPrimaryThickness, WinUIFocusSecondaryThickness, Palette.FocusStrokeInner);
+end;
+
+{ TDemoHomeTilePanel }
+
+constructor TDemoHomeTilePanel.CreatePanel(const AOwner: TComponent; const APicture: TControl;
+  const ATile: TDemoHomeCard);
+begin
+  Create(AOwner);
+  SetBounds(0, 0, ATile.Width, ATile.Height);
+  // The circular corner and the border of the button on it.
+  CornerSmoothing := 0;
+  CornerRadius.SetAll(TDemoHomeCard.Radius);
+  BorderThickness.SetAll(0);
+  // The focus frame of the button lies outside of the tile.
+  ClipChildren := False;
+  BackdropSource := APicture;
+  ATile.Align := TAlignLayout.Client;
+  ATile.Parent := Self;
 end;
 
 end.

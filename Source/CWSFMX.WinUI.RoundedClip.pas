@@ -44,6 +44,16 @@ type
   TCWSFMXRoundedClip = class
   private
     {$IFDEF MSWINDOWS}
+  type
+    TOuterPush = record
+      Target: ID2D1RenderTarget;
+      PaintLayer: ID2D1Layer;
+      AxisAligned: Boolean;
+    end;
+  var
+    { Pushes that are still open while the same control is painted once more,
+      into a bitmap (the backdrop of an acrylic panel inside of it). }
+    FOuter: TArray<TOuterPush>;
     FGeometry: ID2D1Geometry;
     FTarget: ID2D1RenderTarget;
     FLayer: ID2D1Layer;
@@ -62,6 +72,8 @@ type
     FCanvas: TCanvas;
     FState: TCanvasSaveState;
     {$IFDEF MSWINDOWS}
+    procedure Pushed(const ATarget: ID2D1RenderTarget; const APaintLayer: ID2D1Layer;
+      const AAxisAligned: Boolean);
     function Geometry(const ARect: TRectF; const ARadii: TCWSFMXCornerRadii;
       const ABounds: TRectF): ID2D1Geometry;
     {$ENDIF}
@@ -411,6 +423,26 @@ begin
   Result := Push(ACanvas, AMatrix, ARect, ARadii, ARect);
 end;
 
+{$IFDEF MSWINDOWS}
+procedure TCWSFMXRoundedClip.Pushed(const ATarget: ID2D1RenderTarget; const APaintLayer: ID2D1Layer;
+  const AAxisAligned: Boolean);
+var
+  Outer: TOuterPush;
+begin
+  if FPushed then
+  begin
+    Outer.Target := FTarget;
+    Outer.PaintLayer := FPaintLayer;
+    Outer.AxisAligned := FAxisAligned;
+    FOuter := FOuter + [Outer];
+  end;
+  FTarget := ATarget;
+  FPaintLayer := APaintLayer;
+  FAxisAligned := AAxisAligned;
+  FPushed := True;
+end;
+{$ENDIF}
+
 function TCWSFMXRoundedClip.PushRect(const ACanvas: TCanvas; const AMatrix: TMatrix; const ARect: TRectF): Boolean;
 {$IFDEF MSWINDOWS}
 var
@@ -418,7 +450,6 @@ var
 {$ENDIF}
 begin
   Result := False;
-  FPushed := False;
   {$IFDEF MSWINDOWS}
   Target := CanvasRenderTarget(ACanvas);
   if Target = nil then
@@ -426,9 +457,7 @@ begin
   ACanvas.SetMatrix(AMatrix);
   Target.PushAxisAlignedClip(D2D1RectF(ARect.Left, ARect.Top, ARect.Right, ARect.Bottom),
     D2D1_ANTIALIAS_MODE_ALIASED);
-  FTarget := Target;
-  FAxisAligned := True;
-  FPushed := True;
+  Pushed(Target, nil, True);
   Result := True;
   {$ENDIF}
 end;
@@ -439,13 +468,12 @@ function TCWSFMXRoundedClip.Push(const ACanvas: TCanvas; const AMatrix: TMatrix;
 var
   Target: ID2D1RenderTarget;
   Mask: ID2D1Geometry;
-  Layer: ID2D1Layer;
+  Layer, PaintLayer: ID2D1Layer;
   Params: TD2D1LayerParameters;
   TargetSize, LayerSize: TD2D1SizeF;
 {$ENDIF}
 begin
   Result := False;
-  FPushed := False;
   {$IFDEF MSWINDOWS}
   if not CWSFMXRoundedClipEnabled then
     Exit;
@@ -463,7 +491,7 @@ begin
       drop it and make the next window paint create it again. }
     if Failed(Target.CreateLayer(nil, Layer)) or (Layer = nil) then
       Exit;
-    FPaintLayer := Layer;
+    PaintLayer := Layer;
   end
   else
   begin
@@ -511,9 +539,7 @@ begin
   Params.opacityBrush := nil;
   Params.layerOptions := D2D1_LAYER_OPTIONS_NONE;
   Target.PushLayer(Params, Layer);
-  FTarget := Target;
-  FAxisAligned := False;
-  FPushed := True;
+  Pushed(Target, PaintLayer, False);
   Result := True;
   {$ENDIF}
 end;
@@ -659,6 +685,15 @@ begin
       FTarget.PopLayer;
   FTarget := nil;
   FPaintLayer := nil;
+  if Length(FOuter) > 0 then
+  begin
+    // Back to the push this one was nested in.
+    FTarget := FOuter[High(FOuter)].Target;
+    FPaintLayer := FOuter[High(FOuter)].PaintLayer;
+    FAxisAligned := FOuter[High(FOuter)].AxisAligned;
+    SetLength(FOuter, High(FOuter));
+    Exit;
+  end;
   {$ENDIF}
   FPushed := False;
 end;
